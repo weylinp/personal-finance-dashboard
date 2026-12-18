@@ -44,7 +44,6 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
 <section class="card">
  <h2>Bitcoin holdings · all platforms</h2>
  <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-  <div><div class="kicker">Combined satoshis</div><div class="big" id="satsView">0</div></div>
   <div><div class="kicker">Bitcoin held · combined</div><div class="big" id="btcView">0.00000000 BTC</div></div>
   <div><div class="kicker">Estimated USD value</div><div class="big" id="btcUsd">—</div><div class="sub" id="btcPrice">BTC price not loaded</div></div>
  </div>
@@ -90,12 +89,12 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
   </div><div>
    <div class="field"><label for="editCard1">Credit Card 1</label><input id="editCard1" type="number" step=".01" value="0"></div>
    <div class="field"><label for="editCard2">Credit Card 2</label><input id="editCard2" type="number" step=".01" value="0"></div>
-   <div class="field"><label for="editSats">Bitcoin Wallet 1 (sats)</label><input id="editSats" type="number" step="1" value="0"></div>
-   <div class="field"><label for="editRobinhoodSats">Bitcoin Wallet 2 (sats)</label><input id="editRobinhoodSats" type="number" step="1" value="0"></div>
+   <div class="field"><label for="editSats">Bitcoin Wallet 1 (BTC)</label><input id="editSats" type="number" step="0.00000001" value="0"></div>
+   <div class="field"><label for="editRobinhoodSats">Bitcoin Wallet 2 (BTC)</label><input id="editRobinhoodSats" type="number" step="0.00000001" value="0"></div>
    <div class="field"><label for="editBABSats">Bitcoin Wallet 3 (BTC)</label><input id="editBABSats" type="number" step="0.00000001" value="0"></div>
    <div class="field"><label for="editCoinbaseBtc">Bitcoin Wallet 4 (BTC)</label><input id="editCoinbaseBtc" type="number" step="0.00000001" value="0"></div>
    <div class="field"><label for="editFoldBtc">Bitcoin Wallet 5 (BTC)</label><input id="editFoldBtc" type="number" step="0.00000001" value="0"></div>
-   <div class="field"><label for="editStrikeSats">Bitcoin Wallet 6 (sats)</label><input id="editStrikeSats" type="number" step="1" value="0"></div>
+   <div class="field"><label for="editStrikeSats">Bitcoin Wallet 6 (BTC)</label><input id="editStrikeSats" type="number" step="0.00000001" value="0"></div>
    <div class="actions"><button id="save">Save changes</button><button class="secondary" id="export">Export backup</button><button class="secondary" id="import">Import backup</button><input id="fileIn" type="file" accept="application/json" hidden></div>
   </div>
  </div><p id="saveStatus" class="small" aria-live="polite"></p>
@@ -107,14 +106,14 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
 const defaults={edit401:0,editRoth:0,editRobinhoodRoth:0,editRobinhoodInvestments:0,editHcash:0,editHsa:0,editHome:0,editMortgage:0,editCard1:0,editCard2:0,editSats:0,editRobinhoodSats:0,editBABSats:0,editCoinbaseBtc:0,editFoldBtc:0,editStrikeSats:0,age:0,fiAge:0,goal:0,withdrawal:3.5,inflation:2.5,return:7,bitcoinReturn:0,contribution:0};
 const $=id=>document.getElementById(id), money=n=>Number(n).toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}), num=id=>Number($(id).value)||0;
 function persist(){let d={};Object.keys(defaults).forEach(k=>d[k]=num(k));localStorage.setItem('personalFinanceDashboard',JSON.stringify(d));}
-function load(){try{let d=JSON.parse(localStorage.getItem('personalFinanceDashboard')||'{}');Object.keys(defaults).forEach(k=>{if(d[k]!==undefined)$(k).value=d[k]})}catch(e){}}
+function load(){try{let d=JSON.parse(localStorage.getItem('personalFinanceDashboard')||'{}');if(!localStorage.getItem('btcWalletUnitsV2')){['editSats','editRobinhoodSats','editStrikeSats'].forEach(k=>{if(d[k]!==undefined)d[k]=Number(d[k])/1e8;});localStorage.setItem('btcWalletUnitsV2','1');}Object.keys(defaults).forEach(k=>{if(d[k]!==undefined)$(k).value=d[k]})}catch(e){}}
 function getSavedBtcPrice(){try{const saved=JSON.parse(localStorage.getItem('btcPrice')||'null');return saved&&Number.isFinite(Number(saved.p))?Number(saved.p):0;}catch(e){return 0;}}
-function refresh(){let accounts=num('edit401')+num('editRoth')+num('editRobinhoodRoth')+num('editRobinhoodInvestments')+num('editHcash')+num('editHsa'), equity=num('editHome')-num('editMortgage'), cards=num('editCard1')+num('editCard2'),totalBtc=num('editSats')/1e8+num('editRobinhoodSats')/1e8+num('editBABSats')+num('editCoinbaseBtc')+num('editFoldBtc')+num('editStrikeSats')/1e8,totalSats=totalBtc*1e8,btcValue=totalBtc*getSavedBtcPrice();$('accountsTotal').textContent=money(accounts);$('v401').textContent=money(num('edit401'));$('vRoth').textContent=money(num('editRoth'));$('vRobinhoodRoth').textContent=money(num('editRobinhoodRoth'));$('vRobinhoodInvestments').textContent=money(num('editRobinhoodInvestments'));$('vhcash').textContent=money(num('editHcash'));$('vhsa').textContent=money(num('editHsa'));$('vtotal').textContent=money(accounts);$('equityTotal').textContent=money(equity);$('equityTable').textContent=money(equity);$('cardsTotal').textContent=money(cards);$('debtTotal').textContent=money(cards);$('netTotal').textContent=money(accounts+equity+btcValue-cards);$('satsView').textContent=Math.round(totalSats).toLocaleString('en-US');$('btcView').textContent=totalBtc.toFixed(8)+' BTC';$('btcUsd').textContent=btcValue?money(btcValue):'—';}
+function refresh(){let accounts=num('edit401')+num('editRoth')+num('editRobinhoodRoth')+num('editRobinhoodInvestments')+num('editHcash')+num('editHsa'), equity=num('editHome')-num('editMortgage'), cards=num('editCard1')+num('editCard2'),totalBtc=num('editSats')+num('editRobinhoodSats')+num('editBABSats')+num('editCoinbaseBtc')+num('editFoldBtc')+num('editStrikeSats'),btcValue=totalBtc*getSavedBtcPrice();$('accountsTotal').textContent=money(accounts);$('v401').textContent=money(num('edit401'));$('vRoth').textContent=money(num('editRoth'));$('vRobinhoodRoth').textContent=money(num('editRobinhoodRoth'));$('vRobinhoodInvestments').textContent=money(num('editRobinhoodInvestments'));$('vhcash').textContent=money(num('editHcash'));$('vhsa').textContent=money(num('editHsa'));$('vtotal').textContent=money(accounts);$('equityTotal').textContent=money(equity);$('equityTable').textContent=money(equity);$('cardsTotal').textContent=money(cards);$('debtTotal').textContent=money(cards);$('netTotal').textContent=money(accounts+equity+btcValue-cards);$('btcView').textContent=totalBtc.toFixed(8)+' BTC';$('btcUsd').textContent=btcValue?money(btcValue):'—';}
 function project(){let age=num('age'),fi=num('fiAge'),goal=num('goal'),wr=num('withdrawal')/100,inf=num('inflation')/100,ret=num('return')/100,c=num('contribution'),start=num('edit401')+num('editRoth')+num('editRobinhoodRoth')+num('editRobinhoodInvestments')+num('editHsa'),years=Math.max(0,fi-age);let fv=start*Math.pow(1+ret,years)+ (ret===0?c*years:c*(Math.pow(1+ret,years)-1)/ret);$('fiToday').textContent=money(goal/wr);$('fiFuture').textContent=money(goal/wr*Math.pow(1+inf,years));$('projected').textContent=money(fv);$('projectionNote').textContent=`${years} years; starts with 401(k) + both Roth IRAs + Brokerage Account + invested HSA; assumes $${c.toLocaleString('en-US')} added each year at year-end, ${((ret)*100).toFixed(1)}% nominal return and ${((inf)*100).toFixed(1)}% inflation. Excludes Health Savings Account Cash, home equity, Social Security and taxes.`;drawGrowthChart(start,ret,c,years);}
 function drawGrowthChart(start,ret,contribution,years){
  const svg=$('growthChart'); if(!svg)return;
  const investmentVals=[start]; for(let i=1;i<=years;i++) investmentVals.push(investmentVals[i-1]*(1+ret)+contribution);
- const btcUnits=num('editSats')/1e8+num('editRobinhoodSats')/1e8+num('editBABSats')+num('editCoinbaseBtc')+num('editFoldBtc')+num('editStrikeSats')/1e8;
+ const btcUnits=num('editSats')+num('editRobinhoodSats')+num('editBABSats')+num('editCoinbaseBtc')+num('editFoldBtc')+num('editStrikeSats');
  const btcStart=btcUnits*getSavedBtcPrice(),btcRet=num('bitcoinReturn')/100;
  const btcVals=[btcStart]; for(let i=1;i<=years;i++) btcVals.push(btcVals[i-1]*(1+btcRet));
  // Net worth includes the same projected Bitcoin value, Health Savings Account Cash and home equity,
@@ -177,7 +176,7 @@ $('refreshBtc').onclick=async()=>{
  try{
   const result=await getBtcPrice(),p=result.price,at=new Date();
   $('btcPrice').textContent='BTC spot price: '+money(p)+' · '+result.source;
-  $('btcUsd').textContent=money((num('editSats')/1e8+num('editRobinhoodSats')/1e8+num('editBABSats')+num('editCoinbaseBtc')+num('editFoldBtc')+num('editStrikeSats')/1e8)*p);
+  $('btcUsd').textContent=money((num('editSats')+num('editRobinhoodSats')+num('editBABSats')+num('editCoinbaseBtc')+num('editFoldBtc')+num('editStrikeSats'))*p);
   refresh();
   project();
   status.textContent='Updated '+at.toLocaleString();
@@ -190,6 +189,6 @@ $('export').onclick=()=>{persist();let blob=new Blob([localStorage.getItem('pers
 $('import').onclick=()=>$('fileIn').click();
 $('fileIn').onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());Object.keys(defaults).forEach(k=>{if(d[k]!==undefined)$(k).value=d[k]});persist();refresh();project();$('saveStatus').textContent='Backup imported.'}catch(err){$('saveStatus').textContent='Could not import that backup file.'}};
 load();refresh();project();
-try{let saved=JSON.parse(localStorage.getItem('btcPrice')||'null');if(saved){$('btcPrice').textContent='Last saved BTC spot price: '+money(saved.p)+' (last saved)';$('btcUsd').textContent=money((num('editSats')/1e8+num('editRobinhoodSats')/1e8+num('editBABSats')+num('editCoinbaseBtc')+num('editFoldBtc')+num('editStrikeSats')/1e8)*saved.p)+' (last saved)';refresh();project()}}catch(e){}
+try{let saved=JSON.parse(localStorage.getItem('btcPrice')||'null');if(saved){$('btcPrice').textContent='Last saved BTC spot price: '+money(saved.p)+' (last saved)';$('btcUsd').textContent=money((num('editSats')+num('editRobinhoodSats')+num('editBABSats')+num('editCoinbaseBtc')+num('editFoldBtc')+num('editStrikeSats'))*saved.p)+' (last saved)';refresh();project()}}catch(e){}
 </script>
 </body></html>
