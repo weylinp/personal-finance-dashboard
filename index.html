@@ -73,7 +73,7 @@ body.dark .bar{background:#374151}
  <div class="card"><h2>Investment accounts</h2><table><tr><th>Account</th><th>Value</th></tr>
  <tr><td>401(k) Account</td><td id="v401">$0.00</td></tr><tr><td>IRA Account</td><td id="vRoth">$0.00</td></tr><tr><td>Roth IRA Account</td><td id="vRobinhoodRoth">$0.00</td></tr><tr><td>Brokerage Account</td><td id="vRobinhoodInvestments">$0.00</td></tr><tr><td>Health Savings Account Cash</td><td id="vhcash">$0.00</td></tr><tr><td>Health Savings Account Investments</td><td id="vhsa">$0.00</td></tr><tr><th>Total</th><th id="vtotal">$0.00</th></tr></table>
  <div class="bar"><span style="width:63.2%"></span></div><div class="small">FI projection starts with 401(k) + both Roth IRAs + Brokerage Account + invested HSA; excludes Health Savings Account Cash.</div></div>
- <div class="card"><h2>Home & mortgage</h2><table><tr><td>Estimated home value</td><td id="homeValueTable">$0.00</td></tr><tr><td>Mortgage principal</td><td id="mortgageTable">$0.00</td></tr><tr><td>Estimated home equity</td><td id="equityTable">$0.00</td></tr><tr><td>Mortgage rate</td><td id="mortgageRateTable">0.00%</td></tr><tr><td>Monthly payment</td><td id="mortgagePaymentTable">$0.00</td></tr></table><h3 style="font-size:15px;margin:18px 0 8px">Total house cost</h3><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div><div class="kicker">Paid so far · down payment + principal + interest</div><div class="big" id="housePaidSoFar">—</div></div><div><div class="kicker">Estimated lifetime cost · incl. estimated escrow</div><div class="big" id="houseLifetimeCost">—</div></div><div><div class="kicker">Lifetime mortgage interest</div><div class="big" id="houseLifetimeInterest">—</div></div><div><div class="kicker">Estimated monthly escrow</div><div class="big" id="houseEscrow">—</div></div></div><p class="small" id="houseCostNote">Estimates use your loan amount, rate, term, current balance, and payment. Escrow is estimated as the difference between your total payment and principal & interest.</p><h3 style="font-size:15px;margin:18px 0 6px">Mortgage payoff & equity projection</h3><div style="width:100%;overflow:hidden"><svg id="mortgageChart" viewBox="0 0 900 300" role="img" aria-label="Projected mortgage balance and home equity over time" style="width:100%;height:auto;display:block"></svg></div><div class="small" style="display:flex;gap:18px;flex-wrap:wrap;margin-top:8px"><span><span style="display:inline-block;width:18px;height:4px;background:#c62828;vertical-align:middle;margin-right:6px"></span>Remaining mortgage</span><span><span style="display:inline-block;width:18px;height:4px;background:#218653;vertical-align:middle;margin-right:6px"></span>Estimated home equity</span></div><p class="small" id="mortgageChartNote">Projection uses your entered mortgage rate and monthly payment, with home value held constant.</p></div>
+ <div class="card"><h2>Home & mortgage</h2><table><tr><td>Estimated home value</td><td id="homeValueTable">$0.00</td></tr><tr><td>Mortgage principal</td><td id="mortgageTable">$0.00</td></tr><tr><td>Estimated home equity</td><td id="equityTable">$0.00</td></tr><tr><td>Mortgage rate</td><td id="mortgageRateTable">0.00%</td></tr><tr><td>Monthly payment</td><td id="mortgagePaymentTable">$0.00</td></tr></table><h3 style="font-size:15px;margin:18px 0 8px">Total house cost</h3><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div><div class="kicker">Paid so far · down payment + principal + interest</div><div class="big" id="housePaidSoFar">—</div></div><div><div class="kicker">Estimated lifetime cost · incl. estimated escrow</div><div class="big" id="houseLifetimeCost">—</div></div><div><div class="kicker">Lifetime mortgage interest</div><div class="big" id="houseLifetimeInterest">—</div></div><div><div class="kicker">Estimated monthly escrow</div><div class="big" id="houseEscrow">—</div></div></div><p class="small" id="houseCostNote">Estimates use your loan amount, rate, term, current balance, and payment. Escrow is estimated as the difference between your total payment and principal & interest.</p><h3 style="font-size:15px;margin:18px 0 8px">Mortgage payoff simulator</h3><div class="card" style="padding:12px;margin:10px 0;background:var(--bg);box-shadow:none"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><label for="extraMortgageSlider"><strong>Extra principal payment each month</strong></label><strong id="extraMortgageValue">$0</strong></div><input id="extraMortgageSlider" type="range" min="0" max="2000" step="25" value="0" style="width:100%;margin:12px 0"><div class="small">Move the slider to see how extra monthly principal changes payoff time and interest. This is a simulation; it does not change your actual mortgage payment.</div></div><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0"><div><div class="kicker">Interest remaining · regular</div><div class="big" id="mortgageBaseInterest">—</div></div><div><div class="kicker">Interest remaining · accelerated</div><div class="big" id="mortgageFastInterest">—</div></div><div><div class="kicker">Interest saved</div><div class="big" id="mortgageInterestSaved">—</div></div><div><div class="kicker">Payoff time saved</div><div class="big" id="mortgageTimeSaved">—</div></div><div><div class="kicker">Total future payments saved</div><div class="big" id="mortgageTotalSaved">—</div></div><div><div class="kicker">Accelerated payoff</div><div class="big" id="mortgageFastPayoff">—</div></div></div><h4 style="font-size:14px;margin:16px 0 6px">Remaining mortgage balance</h4><div style="width:100%;overflow:hidden"><svg id="mortgageChart" viewBox="0 0 900 300" role="img" aria-label="Regular versus accelerated remaining mortgage balance" style="width:100%;height:auto;display:block"></svg></div><div class="small" style="display:flex;gap:18px;flex-wrap:wrap;margin-top:6px"><span>🔴 Regular payments</span><span>🟢 With extra principal</span></div><h4 style="font-size:14px;margin:16px 0 6px">Cumulative interest paid from today</h4><div style="width:100%;overflow:hidden"><svg id="mortgageInterestChart" viewBox="0 0 900 300" role="img" aria-label="Regular versus accelerated cumulative interest paid" style="width:100%;height:auto;display:block"></svg></div><div class="small" style="display:flex;gap:18px;flex-wrap:wrap;margin-top:6px"><span>🔴 Regular interest</span><span>🟢 Accelerated interest</span></div><p class="small" id="mortgageChartNote">Enter your current mortgage balance, original loan amount, rate, and term to run the comparison.</p></div>
 </section>
 <section class="two">
  <div class="card"><h2>Credit card liabilities</h2><table><tr><th>Account</th><th>Balance</th></tr><tr><td>Credit Card 1 · reported Dec 6</td><td id="card1Table">$0.00</td></tr><tr><td>Credit Card 2 · Nov 25 statement</td><td id="card2Table">$0.00</td></tr><tr><th>Total</th><th id="debtTotal">$0.00</th></tr></table><p class="small">Credit card balances should be updated from current statements.</p></div>
@@ -190,37 +190,57 @@ function drawHouseCost(){
  $('houseCostNote').textContent='Estimated P&I: '+money(pi)+'/month. Estimated escrow: '+money(escrow)+'/month. Paid-so-far excludes escrow, closing costs, maintenance and any extra principal payments not reflected in the current balance. Lifetime estimate assumes the current rate, payment structure, and escrow amount remain unchanged for the full term.';
 }
 
-function drawMortgageChart(){
- const svg=$('mortgageChart');if(!svg)return;
- const principal=Math.max(0,num('editMortgage')),rate=Math.max(0,num('editMortgageRate'))/1200,payment=Math.max(0,num('editMortgagePayment')),home=num('editHome');
- const labels=[0],balances=[principal],equity=[home-principal];
- let balance=principal,months=0;
- if(balance>0&&payment>0){
-  while(balance>0&&months<600){
-   const interest=balance*rate;
-   if(payment<=interest)break;
-   balance=Math.max(0,balance-(payment-interest));
-   months++;
-   if(months%12===0||balance===0){labels.push(months/12);balances.push(balance);equity.push(home-balance);}
-  }
+function simulateMortgage(extra){
+ const balanceStart=Math.max(0,num('editMortgage')),original=Math.max(0,num('editOriginalLoan')),annualRate=Math.max(0,num('editMortgageRate'))/100,term=Math.max(1,num('editLoanTerm')||30),monthlyRate=annualRate/12;
+ if(balanceStart<=0||original<=0||annualRate<=0)return null;
+ const scheduled=monthlyRate===0?original/(term*12):original*monthlyRate/(1-Math.pow(1+monthlyRate,-term*12));
+ const basePayment=scheduled;
+ let balance=balanceStart,month=0,interestTotal=0,balances=[balance],interestSeries=[0];
+ while(balance>0.005&&month<1200){
+  const interest=balance*monthlyRate;
+  const payment=Math.min(balance+interest,basePayment+extra);
+  if(payment<=interest+0.001)return null;
+  const principalPaid=Math.min(balance,payment-interest);
+  balance=Math.max(0,balance-principalPaid);
+  interestTotal+=interest;month++;
+  if(month%12===0||balance===0){balances.push(balance);interestSeries.push(interestTotal);}
  }
- if(principal<=0){$('mortgageChartNote').textContent='Enter your current mortgage principal to see the payoff projection.';svg.innerHTML='';return;}
- if(payment<=0){$('mortgageChartNote').textContent='Enter your monthly mortgage payment to see the payoff projection.';}
- else if(payment<=principal*rate){$('mortgageChartNote').textContent='Your payment does not exceed the estimated monthly interest, so the balance will not pay down.';}
- else if(balance>0&&months>=600){$('mortgageChartNote').textContent='Projection is capped at 50 years.';}
- else {$('mortgageChartNote').textContent='Estimated payoff in '+Math.floor(months/12)+' years and '+(months%12)+' months. Assumes a fixed rate and payment; home value is held constant.';}
- const all=balances.concat(equity,[0]),min=Math.min(0,...all),max=Math.max(1,...all)*1.08;
- const W=900,H=300,L=88,R=28,T=22,B=44,pw=W-L-R,ph=H-T-B;
- const x=i=>L+(i/Math.max(1,labels.length-1))*pw;
- const y=v=>T+ph-((v-min)/(max-min))*ph;
- const fmt=v=>{const a=Math.abs(v);return (v<0?'−':'')+(a>=1000000?'$'+(a/1000000).toFixed(1)+'M':'$'+Math.round(a/1000)+'k');};
- let out=[];
- for(let k=0;k<=4;k++){const v=min+(max-min)*k/4,yy=y(v);out.push('<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="#64748b" opacity=".25"/><text x="'+(L-12)+'" y="'+(yy+4)+'" text-anchor="end" fill="#9ca3af" font-size="12">'+fmt(v)+'</text>');}
- const points=arr=>arr.map((v,i)=>x(i)+','+y(v)).join(' ');
- out.push('<polyline points="'+points(balances)+'" fill="none" stroke="#c62828" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>');
- out.push('<polyline points="'+points(equity)+'" fill="none" stroke="#218653" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>');
- [0,Math.floor((labels.length-1)/2),labels.length-1].filter((v,i,a)=>a.indexOf(v)===i).forEach(i=>out.push('<text x="'+x(i)+'" y="'+(H-15)+'" text-anchor="middle" fill="#9ca3af" font-size="12">'+(labels[i]===0?'Now':'Year '+labels[i])+'</text>'));
- svg.innerHTML=out.join('');
+ return {payment:basePayment,months:month,interest:interestTotal,balances,interestSeries};
+}
+function drawMortgageChart(){
+ const svg=$('mortgageChart'),interestSvg=$('mortgageInterestChart');if(!svg||!interestSvg)return;
+ const extra=Number($('extraMortgageSlider').value)||0;
+ $('extraMortgageValue').textContent=money(extra);
+ const base=simulateMortgage(0),fast=simulateMortgage(extra);
+ if(!base||!fast){
+  ['mortgageBaseInterest','mortgageFastInterest','mortgageInterestSaved','mortgageTimeSaved','mortgageTotalSaved','mortgageFastPayoff'].forEach(id=>$(id).textContent='—');
+  $('mortgageChartNote').textContent='Enter a current mortgage balance, original loan amount, positive interest rate, and loan term. The normal principal-and-interest payment is calculated from the original loan terms; escrow is excluded.';
+  svg.innerHTML='';interestSvg.innerHTML='';return;
+ }
+ const interestPaid=num('editInterestPaid'),interestSaved=Math.max(0,base.interest-fast.interest),monthsSaved=Math.max(0,base.months-fast.months);
+ const fmtMonths=m=>Math.floor(m/12)+' yr '+(m%12)+' mo';
+ $('mortgageBaseInterest').textContent=money(base.interest);
+ $('mortgageFastInterest').textContent=money(fast.interest);
+ $('mortgageInterestSaved').textContent=money(interestSaved);
+ $('mortgageTimeSaved').textContent=fmtMonths(monthsSaved);
+ $('mortgageTotalSaved').textContent=money(interestSaved);
+ $('mortgageFastPayoff').textContent=fmtMonths(fast.months);
+ $('mortgageChartNote').textContent='Calculated P&I payment: '+money(base.payment)+'/month, excluding escrow. Extra principal: '+money(extra)+'/month. Estimated lifetime interest includes '+money(interestPaid)+' already paid plus future interest. Future payment savings equal interest saved; principal is still owed either way.';
+ function drawComparison(target,a,b,colors,unit){
+  const maxLen=Math.max(a.length,b.length),A=[],B=[];
+  for(let i=0;i<maxLen;i++){A.push(a[Math.min(i,a.length-1)]);B.push(b[Math.min(i,b.length-1)]);}
+  const max=Math.max(1,...A,...B)*1.08,W=900,H=300,L=88,R=28,T=22,Bot=44,pw=W-L-R,ph=H-T-Bot;
+  const x=i=>L+(i/Math.max(1,maxLen-1))*pw,y=v=>T+ph-(v/max)*ph,fmt=v=>unit==='money'?(v>=1000000?'$'+(v/1000000).toFixed(1)+'M':'$'+Math.round(v/1000)+'k'):String(Math.round(v));
+  let out=[];
+  for(let k=0;k<=4;k++){const v=max*k/4,yy=y(v);out.push('<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="#64748b" opacity=".25"/><text x="'+(L-12)+'" y="'+(yy+4)+'" text-anchor="end" fill="#9ca3af" font-size="12">'+fmt(v)+'</text>');}
+  const pts=arr=>arr.map((v,i)=>x(i)+','+y(v)).join(' ');
+  out.push('<polyline points="'+pts(A)+'" fill="none" stroke="'+colors[0]+'" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>');
+  out.push('<polyline points="'+pts(B)+'" fill="none" stroke="'+colors[1]+'" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>');
+  [0,Math.floor((maxLen-1)/2),maxLen-1].filter((v,i,ar)=>ar.indexOf(v)===i).forEach(i=>out.push('<text x="'+x(i)+'" y="'+(H-15)+'" text-anchor="middle" fill="#9ca3af" font-size="12">'+(i===0?'Now':'Year '+i)+'</text>'));
+  target.innerHTML=out.join('');
+ }
+ drawComparison(svg,base.balances,fast.balances,['#c62828','#218653'],'money');
+ drawComparison(interestSvg,base.interestSeries,fast.interestSeries,['#c62828','#218653'],'money');
 }
 function project(){let age=num('age'),fi=num('fiAge'),goal=num('goal'),wr=num('withdrawal')/100,inf=num('inflation')/100,ret=num('return')/100,c=num('contribution'),start=num('edit401')+num('editRoth')+num('editRobinhoodRoth')+num('editRobinhoodInvestments')+num('editHsa'),years=Math.max(0,fi-age);let fv=start*Math.pow(1+ret,years)+ (ret===0?c*years:c*(Math.pow(1+ret,years)-1)/ret);$('fiToday').textContent=money(goal/wr);$('fiFuture').textContent=money(goal/wr*Math.pow(1+inf,years));$('projected').textContent=money(fv);$('projectionNote').textContent=`${years} years; starts with 401(k) + both Roth IRAs + Brokerage Account + invested HSA; assumes $${c.toLocaleString('en-US')} added each year at year-end, ${((ret)*100).toFixed(1)}% nominal return and ${((inf)*100).toFixed(1)}% inflation. Excludes Health Savings Account Cash, home equity, Social Security and taxes.`;drawGrowthChart(start,ret,c,years);}
 function drawGrowthChart(start,ret,contribution,years){
@@ -266,6 +286,8 @@ function drawGrowthChart(start,ret,contribution,years){
 $('save').onclick=()=>{persist();recordNetWorth();refresh();project();$('saveStatus').textContent='Saved and net worth snapshot recorded on this device.'};
 $('clearHistory').onclick=()=>{if(confirm('Clear all recorded net worth snapshots? This will not delete your current balances.')){localStorage.removeItem('netWorthHistory');drawActualHistory();$('saveStatus').textContent='Net worth history cleared.'}};
 $('recalc').onclick=()=>{project();persist()};
+$('extraMortgageSlider').addEventListener('input',drawMortgageChart);
+['editMortgage','editMortgageRate','editMortgagePayment','editOriginalLoan','editLoanTerm','editInterestPaid'].forEach(id=>$(id).addEventListener('input',()=>{drawMortgageChart();drawHouseCost()}));
 async function getBtcPrice(){
  const sources=[
   {name:'Coinbase',url:'https://api.coinbase.com/v2/prices/BTC-USD/spot',read:j=>Number(j.data.amount)},
