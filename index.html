@@ -28,12 +28,22 @@ button.secondary{background:#e8eef5;color:#17365d}button.danger{background:#fff0
 .bar{height:12px;background:#edf1f5;border-radius:99px;overflow:hidden;margin:9px 0}.bar span{display:block;height:100%;background:#3976a8}
 .small{font-size:13px;color:var(--muted);line-height:1.5}
 footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
+.header-inner{max-width:1180px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{padding:20px max(20px,calc((100% - 1180px)/2))}
+header .theme-toggle{white-space:nowrap;background:#ffffff20;border:1px solid #ffffff65;color:#fff}
+body.dark{--bg:#111827;--card:#1f2937;--ink:#e5e7eb;--muted:#aab4c3;--line:#374151;--navy:#315d89;--blue:#263d56;--green:#1f3b30;--gold:#493d20}
+body.dark .card{box-shadow:0 2px 10px #0003}
+body.dark input{background:#111827;color:var(--ink);border-color:#4b5563}
+body.dark button.secondary{background:#374151;color:#e5e7eb}
+body.dark .note{background:#493d20;color:#f5d98a}
+body.dark .bar{background:#374151}
+@media(max-width:520px){.header-inner{align-items:flex-start;flex-direction:column}.header-inner .theme-toggle{align-self:flex-end}}
 @media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
 @media(max-width:480px){.grid{grid-template-columns:1fr}.field{grid-template-columns:1fr 120px}.big{font-size:21px}.btc-summary{grid-template-columns:1fr!important;gap:8px}.btc-summary .big{font-size:19px;line-height:1.2;letter-spacing:-.02em;overflow-wrap:anywhere}.btc-summary>div{min-width:0;padding:5px 0}.btc-summary .sub{overflow-wrap:anywhere}}
 </style>
 </head>
 <body>
-<header><h1>Personal Finance & Wealth Dashboard</h1><p>Local browser dashboard · editable figures · BTC price refresh</p></header>
+<header><div class="header-inner"><div><h1>Personal Finance & Wealth Dashboard</h1><p>Local browser dashboard · editable figures · BTC price refresh</p></div><button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">🌙 Dark mode</button></div></header>
 <main>
 <div class="grid">
  <div class="card"><div class="kicker">Financial accounts</div><div class="big" id="accountsTotal">$0.00</div><div class="sub">401(k), Roth IRA, Health Savings Account Investments and Health Savings Account Cash</div></div>
@@ -117,6 +127,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
 <script>
 const defaults={edit401:0,editRoth:0,editRobinhoodRoth:0,editRobinhoodInvestments:0,editHcash:0,editHsa:0,editHome:0,editMortgage:0,editCard1:0,editCard2:0,editSats:0,editRobinhoodSats:0,editBABSats:0,editCoinbaseBtc:0,editFoldBtc:0,editStrikeSats:0,age:0,fiAge:0,goal:0,withdrawal:3.5,inflation:2.5,return:7,bitcoinReturn:0,contribution:0};
 const $=id=>document.getElementById(id), money=n=>Number(n).toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}), num=id=>Number($(id).value)||0;
+function applyTheme(theme){const dark=theme==='dark';document.body.classList.toggle('dark',dark);const btn=$('themeToggle');if(btn){btn.textContent=dark?'☀️ Light mode':'🌙 Dark mode';btn.setAttribute('aria-pressed',String(dark))}localStorage.setItem('dashboardTheme',dark?'dark':'light')}
 function persist(){let d={};Object.keys(defaults).forEach(k=>d[k]=num(k));localStorage.setItem('personalFinanceDashboard',JSON.stringify(d));}
 function readHistory(){try{const h=JSON.parse(localStorage.getItem('netWorthHistory')||'[]');return Array.isArray(h)?h:[]}catch(e){return []}}
 function currentNetWorth(){const accounts=num('edit401')+num('editRoth')+num('editRobinhoodRoth')+num('editRobinhoodInvestments')+num('editHcash')+num('editHsa'),equity=num('editHome')-num('editMortgage'),cards=num('editCard1')+num('editCard2'),btc=num('editSats')+num('editRobinhoodSats')+num('editBABSats')+num('editCoinbaseBtc')+num('editFoldBtc')+num('editStrikeSats');return accounts+equity+btc*getSavedBtcPrice()-cards}
@@ -220,7 +231,7 @@ $('refreshBtc').onclick=async()=>{
 $('export').onclick=()=>{persist();let backup={data:JSON.parse(localStorage.getItem('personalFinanceDashboard')||'{}'),netWorthHistory:readHistory()};let blob=new Blob([JSON.stringify(backup)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='finance-dashboard-backup.json';a.click();URL.revokeObjectURL(a.href)};
 $('import').onclick=()=>$('fileIn').click();
 $('fileIn').onchange=async e=>{try{let backup=JSON.parse(await e.target.files[0].text()),d=backup.data||backup;Object.keys(defaults).forEach(k=>{if(d[k]!==undefined)$(k).value=d[k]});if(Array.isArray(backup.netWorthHistory))localStorage.setItem('netWorthHistory',JSON.stringify(backup.netWorthHistory));persist();refresh();project();drawActualHistory();$('saveStatus').textContent='Backup and net worth history imported.'}catch(err){$('saveStatus').textContent='Could not import that backup file.'}};
-load();refresh();project();drawActualHistory();drawActualHistory();
+load();applyTheme(localStorage.getItem('dashboardTheme')||'light');$('themeToggle').onclick=()=>applyTheme(document.body.classList.contains('dark')?'light':'dark');refresh();project();drawActualHistory();
 try{let saved=JSON.parse(localStorage.getItem('btcPrice')||'null');if(saved){$('btcPrice').textContent='Last saved BTC spot price: '+money(saved.p)+' (last saved)';$('btcUsd').textContent=money((num('editSats')+num('editRobinhoodSats')+num('editBABSats')+num('editCoinbaseBtc')+num('editFoldBtc')+num('editStrikeSats'))*saved.p)+' (last saved)';refresh();project()}}catch(e){}
 </script>
 </body></html>
