@@ -45,12 +45,6 @@ body.dark .bar{background:#374151}
 <body>
 <header><div class="header-inner"><div><h1>Personal Finance & Wealth Dashboard</h1><p>Local browser dashboard · editable figures · BTC price refresh</p></div><button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">🌙 Dark mode</button></div></header>
 <main>
-<div class="grid">
- <div class="card"><div class="kicker">Financial accounts</div><div class="big" id="accountsTotal">$0.00</div><div class="sub">401(k), Roth IRA, Health Savings Account Investments and Health Savings Account Cash</div></div>
- <div class="card"><div class="kicker">Home equity</div><div class="big" id="equityTotal">$0.00</div><div class="sub">Estimated value less mortgage principal</div></div>
- <div class="card"><div class="kicker">Reported card debt</div><div class="big" id="cardsTotal">$0.00</div><div class="sub">Two reported card balances</div></div>
- <div class="card"><div class="kicker">Known net position</div><div class="big" id="netTotal">$0.00</div><div class="sub">Before other unreported assets/debts</div></div>
-</div>
 <section class="card">
  <h2>Bitcoin holdings · all platforms</h2>
  <div class="grid btc-summary" style="grid-template-columns:repeat(2,minmax(0,1fr))">
@@ -60,6 +54,13 @@ body.dark .bar{background:#374151}
  <div class="actions"><button id="refreshBtc">Refresh BTC price</button><span class="small" id="btcStatus" aria-live="polite">Price refreshes from Coinbase, Kraken, or CoinGecko.</span></div>
  <p class="small">Market spot estimate only. Exchange sell quotes may differ due to spread and fees. The price request requires an internet connection.</p>
 </section>
+<div class="grid">
+ <div class="card"><div class="kicker">Financial accounts</div><div class="big" id="accountsTotal">$0.00</div><div class="sub">401(k), Roth IRA, Health Savings Account Investments and Health Savings Account Cash</div></div>
+ <div class="card"><div class="kicker">Home equity</div><div class="big" id="equityTotal">$0.00</div><div class="sub">Estimated value less mortgage principal</div></div>
+ <div class="card"><div class="kicker">Reported card debt</div><div class="big" id="cardsTotal">$0.00</div><div class="sub">Two reported card balances</div></div>
+ <div class="card"><div class="kicker">Known net position</div><div class="big" id="netTotal">$0.00</div><div class="sub">Before other unreported assets/debts</div></div>
+</div>
+
 <section class="two">
  <div class="card"><h2>Investment accounts</h2><table><tr><th>Account</th><th>Value</th></tr>
  <tr><td>401(k) Account</td><td id="v401">$0.00</td></tr><tr><td>IRA Account</td><td id="vRoth">$0.00</td></tr><tr><td>Roth IRA Account</td><td id="vRobinhoodRoth">$0.00</td></tr><tr><td>Brokerage Account</td><td id="vRobinhoodInvestments">$0.00</td></tr><tr><td>Health Savings Account Cash</td><td id="vhcash">$0.00</td></tr><tr><td>Health Savings Account Investments</td><td id="vhsa">$0.00</td></tr><tr><th>Total</th><th id="vtotal">$0.00</th></tr></table>
