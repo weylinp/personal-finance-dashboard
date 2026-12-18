@@ -47,7 +47,7 @@ body.dark .note{background:#493d20;color:#f5d98a}
 body.dark .bar{background:#374151}
 @media(max-width:520px){.header-inner{align-items:flex-start;flex-direction:column}.header-inner .theme-toggle{align-self:flex-end}}
 @media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
-@media(max-width:480px){.grid{grid-template-columns:1fr}.field{grid-template-columns:1fr 120px}.big{font-size:21px}.btc-summary{grid-template-columns:1fr!important;gap:8px}.btc-summary .big{font-size:19px;line-height:1.2;letter-spacing:-.02em;overflow-wrap:anywhere}.btc-summary>div{min-width:0;padding:5px 0}.btc-summary .sub{overflow-wrap:anywhere}}
+@media(max-width:480px){.grid{grid-template-columns:1fr}.summary-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}.summary-cards .card{padding:14px}.summary-cards .big{font-size:20px}.field{grid-template-columns:1fr 120px}.big{font-size:21px}.btc-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}.btc-summary .big{font-size:18px;line-height:1.2;letter-spacing:-.02em;overflow-wrap:anywhere}.btc-summary>div{min-width:0;padding:5px 0}.btc-summary .sub{overflow-wrap:anywhere}}
 </style>
 </head>
 <body>
@@ -62,7 +62,7 @@ body.dark .bar{background:#374151}
  <div class="actions"><button id="refreshBtc">Refresh BTC price</button><span class="small" id="btcStatus" aria-live="polite"></span></div>
  
 </section>
-<div class="grid">
+<div class="grid summary-cards">
  <div class="card"><div class="kicker">Financial accounts</div><div class="big" id="accountsTotal">$0.00</div><div class="sub">401(k), Roth IRA, Health Savings Account Investments and Health Savings Account Cash</div></div>
  <div class="card"><div class="kicker">Home equity</div><div class="big" id="equityTotal">$0.00</div><div class="sub">Estimated value less mortgage principal</div></div>
  <div class="card"><div class="kicker">Reported card debt</div><div class="big" id="cardsTotal">$0.00</div><div class="sub">Two reported card balances</div></div>
