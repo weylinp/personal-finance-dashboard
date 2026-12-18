@@ -168,9 +168,15 @@ function refresh(){let accounts=num('edit401')+num('editRoth')+num('editRobinhoo
 
 
 function drawHouseCost(){
- const original=num('editOriginalLoan'),current=num('editMortgage'),rate=num('editMortgageRate')/100,term=Math.max(1,num('editLoanTerm')||30),totalPayment=num('editMortgagePayment'),down=num('editDownPayment'),interestPaid=num('editInterestPaid');
+ const original=num('editOriginalLoan'),current=num('editMortgage'),rate=num('editMortgageRate')/100,term=num('editLoanTerm'),totalPayment=num('editMortgagePayment'),down=num('editDownPayment'),interestPaid=num('editInterestPaid');
+ const valid=original>0&&rate>0&&term>0&&totalPayment>0;
+ if(!valid){
+  $('housePaidSoFar').textContent='—';$('houseLifetimeCost').textContent='—';$('houseLifetimeInterest').textContent='—';$('houseEscrow').textContent='—';
+  $('houseCostNote').textContent='Enter original mortgage amount, interest rate, loan term, and monthly total payment in Update Your Figures. The dashboard will calculate principal & interest and estimate escrow after those values are entered.';
+  return;
+ }
  const monthlyRate=rate/12,n=term*12;
- const pi=rate===0?(original/n):(original*monthlyRate/(1-Math.pow(1+monthlyRate,-n)));
+ const pi=monthlyRate===0?(original/n):(original*monthlyRate/(1-Math.pow(1+monthlyRate,-n)));
  const escrow=Math.max(0,totalPayment-pi);
  const principalPaid=Math.max(0,original-current);
  const paidSoFar=down+principalPaid+interestPaid;
