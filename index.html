@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personal Finance Dashboard</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#172033;--muted:#667085;--line:#e5e9f0;--navy:#17365d;--blue:#dceaf7;--green:#e5f3e8;--red:#b0318;--gold:#fff3d6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:linear-gradient(120deg,#132b49,#24527b);color:white;padding:28px max(20px,calc((100% - 1180px)/2))}
+header h1{margin:0 0 6px;font-size:27px}header p{margin:0;color:#d9e7f4}
+main{max-width:1180px;margin:22px auto;padding:0 18px 40px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 2px 8px #17203308}
+.kicker{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.big{font-size:27px;font-weight:750;margin:8px 0 4px;letter-spacing:-.03em;min-width:0;overflow-wrap:anywhere;word-break:break-word}.sub{font-size:12px;color:var(--muted)}
+section{margin-top:18px}h2{font-size:18px;margin:0 0 12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+table{border-collapse:collapse;width:100%}td,th{padding:10px 7px;border-bottom:1px solid var(--line);text-align:left}td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+th{font-size:12px;color:var(--muted);text-transform:uppercase}
+input{width:100%;padding:9px;border:1px solid #cfd6e1;border-radius:8px;font:inherit}
+.field{display:grid;grid-template-columns:1fr 150px;gap:12px;align-items:center;margin:9px 0}
+button{border:0;background:var(--navy);color:#fff;padding:10px 14px;border-radius:9px;font-weight:650;cursor:pointer}
+button.secondary{background:#e8eef5;color:#17365d}button.danger{background:#fff0ef;color:var(--red)}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.note{background:var(--gold);padding:12px;border-radius:9px;color:#684b0b;font-size:13px;line-height:1.45}
+.good{color:#18794e}.bad{color:var(--red)}
+.bar{height:12px;background:#edf1f5;border-radius:99px;overflow:hidden;margin:9px 0}.bar span{display:block;height:100%;background:#3976a8}
+.small{font-size:13px;color:var(--muted);line-height:1.5}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+@media(max-width:480px){.grid{grid-template-columns:1fr}.field{grid-template-columns:1fr 120px}.big{font-size:21px}.btc-summary{grid-template-columns:1fr!important;gap:8px}.btc-summary .big{font-size:19px;line-height:1.2;letter-spacing:-.02em;overflow-wrap:anywhere}.btc-summary>div{min-width:0;padding:5px 0}.btc-summary .sub{overflow-wrap:anywhere}}
+</style>
+</head>
+<body>
+<header><h1>Personal Finance & Wealth Dashboard</h1><p>Local browser dashboard · editable figures · BTC price refresh</p></header>
+<main>
+<div class="grid">
+ <div class="card"><div class="kicker">Financial accounts</div><div class="big" id="accountsTotal">$0.00</div><div class="sub">401(k), Roth IRA, Health Savings Account Investments and Health Savings Account Cash</div></div>
+ <div class="card"><div class="kicker">Home equity</div><div class="big" id="equityTotal">$0.00</div><div class="sub">Estimated value less mortgage principal</div></div>
+ <div class="card"><div class="kicker">Reported card debt</div><div class="big" id="cardsTotal">$0.00</div><div class="sub">Two reported card balances</div></div>
+ <div class="card"><div class="kicker">Known net position</div><div class="big" id="netTotal">$0.00</div><div class="sub">Before other unreported assets/debts</div></div>
+</div>
+<section class="card">
+ <h2>Bitcoin holdings · all platforms</h2>
+ <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+  <div><div class="kicker">Combined satoshis</div><div class="big" id="satsView">0</div></div>
+  <div><div class="kicker">Bitcoin held · combined</div><div class="big" id="btcView">0.00000000 BTC</div></div>
+  <div><div class="kicker">Estimated USD value</div><div class="big" id="btcUsd">—</div><div class="sub" id="btcPrice">BTC price not loaded</div></div>
+ </div>
+ <div class="actions"><button id="refreshBtc">Refresh BTC price</button><span class="small" id="btcStatus" aria-live="polite">Price refreshes from Coinbase, Kraken, or CoinGecko.</span></div>
+ <p class="small">Market spot estimate only. Exchange sell quotes may differ due to spread and fees. The price request requires an internet connection.</p>
+</section>
+<section class="two">
+ <div class="card"><h2>Investment accounts</h2><table><tr><th>Account</th><th>Value</th></tr>
+ <tr><td>401(k) Account</td><td id="v401">$0.00</td></tr><tr><td>IRA Account</td><td id="vRoth">$0.00</td></tr><tr><td>Roth IRA Account</td><td id="vRobinhoodRoth">$0.00</td></tr><tr><td>Brokerage Account</td><td id="vRobinhoodInvestments">$0.00</td></tr><tr><td>Health Savings Account Cash</td><td id="vhcash">$0.00</td></tr><tr><td>Health Savings Account Investments</td><td id="vhsa">$0.00</td></tr><tr><th>Total</th><th id="vtotal">$0.00</th></tr></table>
+ <div class="bar"><span style="width:63.2%"></span></div><div class="small">FI projection starts with 401(k) + both Roth IRAs + Brokerage Account + invested HSA; excludes Health Savings Account Cash.</div></div>
+ <div class="card"><h2>Home & mortgage</h2><table><tr><td>Estimated home value</td><td>$0.00</td></tr><tr><td>Mortgage principal</td><td>$0.00</td></tr><tr><td>Estimated home equity</td><td id="equityTable">$0.00</td></tr><tr><td>Mortgage rate</td><td>0.00%</td></tr><tr><td>Monthly payment</td><td>$0.00</td></tr></table><p class="small">Enter current values from your latest statements.</p></div>
+</section>
+<section class="two">
+ <div class="card"><h2>Credit card liabilities</h2><table><tr><th>Account</th><th>Balance</th></tr><tr><td>Credit Card 1 · reported Dec 6</td><td>$0.00</td></tr><tr><td>Credit Card 2 · Nov 25 statement</td><td>$0.00</td></tr><tr><th>Total</th><th id="debtTotal">$0.00</th></tr></table><p class="small">Credit card balances should be updated from current statements.</p></div>
+ <div class="card"><h2>Financial independence plan</h2><div class="field"><label for="age">Current age</label><input id="age" type="number" value="0"></div><div class="field"><label for="fiAge">Target FI age</label><input id="fiAge" type="number" value="0"></div><div class="field"><label for="goal">Annual income goal</label><input id="goal" type="number" value="0"></div><div class="field"><label for="withdrawal">Withdrawal rate (%)</label><input id="withdrawal" type="number" step=".1" value="3.5"></div><div class="field"><label for="inflation">Inflation (%)</label><input id="inflation" type="number" step=".1" value="2.5"></div><div class="field"><label for="return">Investment account return (%)</label><input id="return" type="number" step=".1" value="7"></div><div class="field"><label for="bitcoinReturn">Bitcoin annual return (%)</label><input id="bitcoinReturn" type="number" step=".1" value="0"></div><div class="field"><label for="contribution">Annual investments</label><input id="contribution" type="number" value="0"></div><button id="recalc">Recalculate projection</button><div style="margin-top:12px"><div class="kicker">FI portfolio target today</div><div class="big" id="fiToday">$1,08,571</div><div class="kicker">Inflation-adjusted target at FI age</div><div class="big" id="fiFuture">$2,229,000</div><div class="kicker">Projected investment assets at target age</div><div class="big" id="projected">—</div><p class="small" id="projectionNote">Illustrative projection, not a guarantee. Assumes annual contributions at year-end.</p></div></div>
+</section>
+
+<section class="card" id="growthSection">
+ <h2>Investment value & estimated net worth over time</h2>
+ <p class="small">The blue line projects your FI investment portfolio. The green line estimates total net worth, including projected Bitcoin value and mortgage paydown. The orange line tracks Bitcoin alone, compounded at the Bitcoin annual return you enter in the FI plan. No future Bitcoin purchases are assumed.</p>
+ <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0">
+  <div><div class="kicker">Starting portfolio</div><div class="big" id="growthStart">—</div></div>
+  <div><div class="kicker">Annual return</div><div class="big" id="growthRate">—</div></div>
+  <div><div class="kicker">Annual investment</div><div class="big" id="growthContribution">—</div></div>
+ </div>
+ <div style="width:100%;overflow:hidden"><svg id="growthChart" viewBox="0 0 900 330" role="img" aria-label="Projected investment account value over time" style="width:100%;height:auto;display:block"></svg></div>
+ <div class="small" style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px"><span><span style="display:inline-block;width:18px;height:4px;background:#2f6f9f;vertical-align:middle;margin-right:6px"></span>Investment accounts</span><span><span style="display:inline-block;width:18px;height:4px;background:#21865a;vertical-align:middle;margin-right:6px"></span>Estimated net worth</span><span><span style="display:inline-block;width:18px;height:4px;background:#d97706;vertical-align:middle;margin-right:6px"></span>Bitcoin value</span></div>
+ <div class="small" id="growthSummary" style="margin-top:8px"></div>
+ <p class="small">Illustrative nominal values; assumes contributions are added at each year-end and a constant annual return. Actual returns vary and may be negative. This is a projection, not a guarantee.</p>
+</section>
+<section class="card">
+ <h2>Update your figures</h2><p class="small">Edit values here as statements arrive. Changes are saved in this browser on this device. Use Export backup periodically if you want a copy.</p>
+ <div class="two">
+  <div>
+   <div class="field"><label for="edit401">401(k) balance</label><input id="edit401" type="number" step=".01" value="0"></div>
+   <div class="field"><label for="editRoth">IRA Account</label><input id="editRoth" type="number" step=".01" value="0"></div>
+   <div class="field"><label for="editRobinhoodRoth">Roth IRA Account</label><input id="editRobinhoodRoth" type="number" step=".01" value="0"></div>
+   <div class="field"><label for="editRobinhoodInvestments">Brokerage Account</label><input id="editRobinhoodInvestments" type="number" step=".01" value="0"></div>
+   <div class="field"><label for="editHcash">Health Savings Account Cash</label><input id="editHcash" type="number" step=".01" value="0"></div>
+   <div class="field"><label for="editHsa">Health Savings Account Investments</label><input id="editHsa" type="number" step=".01" value="0"></div>
+   <div class="field"><label for="editHome">Home value</label><input id="editHome" type="number" step=".01" value="0"></div>
+   <div class="field"><label for="editMortgage">Mortgage principal</label><input id="editMortgage" type="number" step=".01" value="0"></div>
+  </div><div>
+   <div class="field"><label for="editCard1">Credit Card 1</label><input id="editCard1" type="number" step=".01" value="0"></div>
+   <div class="field"><label for="editCard2">Credit Card 2</label><input id="editCard2" type="number" step=".01" value="0"></div>
+   <div class="field"><label for="editSats">Bitcoin Wallet 1 (sats)</label><input id="editSats" type="number" step="1" value="0"></div>
+   <div class="field"><label for="editRobinhoodSats">Bitcoin Wallet 2 (sats)</label><input id="editRobinhoodSats" type="number" step="1" value="0"></div>
+   <div class="field"><label for="editBABSats">Bitcoin Wallet 3 (BTC)</label><input id="editBABSats" type="number" step="0.00000001" value="0"></div>
+   <div class="field"><label for="editCoinbaseBtc">Bitcoin Wallet 4 (BTC)</label><input id="editCoinbaseBtc" type="number" step="0.00000001" value="0"></div>
+   <div class="field"><label for="editFoldBtc">Bitcoin Wallet 5 (BTC)</label><input id="editFoldBtc" type="number" step="0.00000001" value="0"></div>
+   <div class="field"><label for="editStrikeSats">Bitcoin Wallet 6 (sats)</label><input id="editStrikeSats" type="number" step="1" value="0"></div>
+   <div class="actions"><button id="save">Save changes</button><button class="secondary" id="export">Export backup</button><button class="secondary" id="import">Import backup</button><input id="fileIn" type="file" accept="application/json" hidden></div>
+  </div>
+ </div><p id="saveStatus" class="small" aria-live="polite"></p>
+</section>
+<section class="note">This dashboard is a personal tracking tool, not a bank connection or tax/accounting system. Values are based on the information supplied and should be updated from current statements. Known net position includes the listed financial accounts (including the IRA Account statement balance dated Nov 30, 2026) and home equity, less the two reported card balances; it is not a complete net worth calculation.</section>
+<footer>Your entries are stored in this browser on this device. They are not synced to a server. Export a backup before clearing browser data or changing devices.</footer>
+</main>
+<script>
+const defaults={edit401:0,editRoth:0,editRobinhoodRoth:0,editRobinhoodInvestments:0,editHcash:0,editHsa:0,editHome:0,editMortgage:0,editCard1:0,editCard2:0,editSats:0,editRobinhoodSats:0,editBABSats:0,editCoinbaseBtc:0,editFoldBtc:0,editStrikeSats:0,age:0,fiAge:0,goal:0,withdrawal:3.5,inflation:2.5,return:7,bitcoinReturn:0,contribution:0};
+const $=id=>document.getElementById(id), money=n=>Number(n).toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}), num=id=>Number($(id).value)||0;
+function persist(){let d={};Object.keys(defaults).forEach(k=>d[k]=num(k));localStorage.setItem('personalFinanceDashboard',JSON.stringify(d));}
+function load(){try{let d=JSON.parse(localStorage.getItem('personalFinanceDashboard')||'{}');Object.keys(defaults).forEach(k=>{if(d[k]!==undefined)$(k).value=d[k]})}catch(e){}}
+function getSavedBtcPrice(){try{const saved=JSON.parse(localStorage.getItem('btcPrice')||'null');return saved&&Number.isFinite(Number(saved.p))?Number(saved.p):0;}catch(e){return 0;}}
+function refresh(){let accounts=num('edit401')+num('editRoth')+num('editRobinhoodRoth')+num('editRobinhoodInvestments')+num('editHcash')+num('editHsa'), equity=num('editHome')-num('editMortgage'), cards=num('editCard1')+num('editCard2'),totalBtc=num('editSats')/1e8+num('editRobinhoodSats')/1e8+num('editBABSats')+num('editCoinbaseBtc')+num('editFoldBtc')+num('editStrikeSats')/1e8,totalSats=totalBtc*1e8,btcValue=totalBtc*getSavedBtcPrice();$('accountsTotal').textContent=money(accounts);$('v401').textContent=money(num('edit401'));$('vRoth').textContent=money(num('editRoth'));$('vRobinhoodRoth').textContent=money(num('editRobinhoodRoth'));$('vRobinhoodInvestments').textContent=money(num('editRobinhoodInvestments'));$('vhcash').textContent=money(num('editHcash'));$('vhsa').textContent=money(num('editHsa'));$('vtotal').textContent=money(accounts);$('equityTotal').textContent=money(equity);$('equityTable').textContent=money(equity);$('cardsTotal').textContent=money(cards);$('debtTotal').textContent=money(cards);$('netTotal').textContent=money(accounts+equity+btcValue-cards);$('satsView').textContent=Math.round(totalSats).toLocaleString('en-US');$('btcView').textContent=totalBtc.toFixed(8)+' BTC';$('btcUsd').textContent=btcValue?money(btcValue):'—';}
+function project(){let age=num('age'),fi=num('fiAge'),goal=num('goal'),wr=num('withdrawal')/100,inf=num('inflation')/100,ret=num('return')/100,c=num('contribution'),start=num('edit401')+num('editRoth')+num('editRobinhoodRoth')+num('editRobinhoodInvestments')+num('editHsa'),years=Math.max(0,fi-age);let fv=start*Math.pow(1+ret,years)+ (ret===0?c*years:c*(Math.pow(1+ret,years)-1)/ret);$('fiToday').textContent=money(goal/wr);$('fiFuture').textContent=money(goal/wr*Math.pow(1+inf,years));$('projected').textContent=money(fv);$('projectionNote').textContent=`${years} years; starts with 401(k) + both Roth IRAs + Brokerage Account + invested HSA; assumes $${c.toLocaleString('en-US')} added each year at year-end, ${((ret)*100).toFixed(1)}% nominal return and ${((inf)*100).toFixed(1)}% inflation. Excludes Health Savings Account Cash, home equity, Social Security and taxes.`;drawGrowthChart(start,ret,c,years);}
+function drawGrowthChart(start,ret,contribution,years){
+ const svg=$('growthChart'); if(!svg)return;
+ const investmentVals=[start]; for(let i=1;i<=years;i++) investmentVals.push(investmentVals[i-1]*(1+ret)+contribution);
+ const btcUnits=num('editSats')/1e8+num('editRobinhoodSats')/1e8+num('editBABSats')+num('editCoinbaseBtc')+num('editFoldBtc')+num('editStrikeSats')/1e8;
+ const btcStart=btcUnits*getSavedBtcPrice(),btcRet=num('bitcoinReturn')/100;
+ const btcVals=[btcStart]; for(let i=1;i<=years;i++) btcVals.push(btcVals[i-1]*(1+btcRet));
+ // Net worth includes the same projected Bitcoin value, Health Savings Account Cash and home equity,
+ // less amortized mortgage principal and reported card balances.
+ const hsaCash=num('editHcash'),homeValue=num('editHome'),mortgageStart=num('editMortgage'),cards=num('editCard1')+num('editCard2');
+ const monthlyRate=0.06/12,monthlyPayment=1500;
+ let mortgageBalances=[mortgageStart],balance=mortgageStart;
+ for(let yr=1;yr<=years;yr++){
+  for(let m=0;m<12;m++){
+   const interest=balance*monthlyRate;
+   balance=Math.max(0,balance-(monthlyPayment-interest));
+  }
+  mortgageBalances.push(balance);
+ }
+ const netWorthVals=investmentVals.map((v,i)=>v+hsaCash+btcVals[i]+homeValue-mortgageBalances[i]-cards);
+ const W=900,H=330,L=86,R=24,T=20,B=48,plotW=W-L-R,plotH=H-T-B;
+ const all=[...investmentVals,...netWorthVals,...btcVals],min=Math.min(0,...all),max=Math.max(1,...all)*1.08;
+ const x=i=>L+(i/Math.max(1,years))*plotW, y=v=>T+plotH-((v-min)/(max-min))*plotH;
+ const fmt=v=>{let a=Math.abs(v);return (v<0?'−':'')+(a>=1000000?'$'+(a/1000000).toFixed(1)+'M':'$'+Math.round(a/1000)+'k')};
+ let parts=[]; for(let k=0;k<=4;k++){let v=min+(max-min)*k/4,yy=y(v);parts.push(`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="#e5e9f0"/><text x="${L-12}" y="${yy+4}" text-anchor="end" fill="#667085" font-size="12">${fmt(v)}</text>`)}
+ const investmentPts=investmentVals.map((v,i)=>`${x(i)},${y(v)}`).join(' '),netWorthPts=netWorthVals.map((v,i)=>`${x(i)},${y(v)}`).join(' '),btcPts=btcVals.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
+ parts.push(`<polyline points="${investmentPts}" fill="none" stroke="#2f6f9f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`);
+ parts.push(`<polyline points="${netWorthPts}" fill="none" stroke="#21865a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`);
+ parts.push(`<polyline points="${btcPts}" fill="none" stroke="#d97706" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`);
+ [0,Math.round(years/2),years].filter((v,i,a)=>a.indexOf(v)===i).forEach(i=>{parts.push(`<circle cx="${x(i)}" cy="${y(investmentVals[i])}" r="4" fill="#2f6f9f"/><circle cx="${x(i)}" cy="${y(netWorthVals[i])}" r="4" fill="#21865a"/><circle cx="${x(i)}" cy="${y(btcVals[i])}" r="4" fill="#d97706"/><text x="${x(i)}" y="${H-18}" text-anchor="middle" fill="#667085" font-size="12">Age ${num('age')+i}</text>`)});
+ parts.push(`<text x="${W-R}" y="${Math.max(15,y(investmentVals[years])-10)}" text-anchor="end" fill="#2f6f9f" font-size="13" font-weight="700">${money(investmentVals[years])}</text>`);
+ parts.push(`<text x="${W-R}" y="${Math.min(H-55,y(netWorthVals[years])+20)}" text-anchor="end" fill="#21865a" font-size="13" font-weight="700">${money(netWorthVals[years])}</text>`);
+ parts.push(`<text x="${W-R}" y="${Math.max(15,y(btcVals[years])-10)}" text-anchor="end" fill="#d97706" font-size="13" font-weight="700">${money(btcVals[years])}</text>`);
+ const spotPrice=getSavedBtcPrice(),btcUnitPriceAtTarget=spotPrice*Math.pow(1+btcRet,years),targetAge=num('age')+years;
+ const btcPriceCallout=spotPrice>0?`BTC price at age ${targetAge}: ${money(btcUnitPriceAtTarget)} / BTC`:`Refresh BTC spot price to show estimated price per BTC at age ${targetAge}`;
+ parts.push(`<rect x="${L+10}" y="${T+8}" width="310" height="30" rx="6" fill="#fff7ed" stroke="#fed7aa"/><text x="${L+20}" y="${T+28}" fill="#9a5700" font-size="13" font-weight="700">${btcPriceCallout}</text>`);
+ svg.innerHTML=parts.join('');
+ $('growthStart').textContent=money(start);$('growthRate').textContent=(ret*100).toFixed(1)+'%';$('growthContribution').textContent=money(contribution);
+ $('growthSummary').textContent=`At age ${targetAge}: investment accounts ${money(investmentVals[years])}; Bitcoin holdings value ${money(btcVals[years])} (${(btcRet*100).toFixed(1)}% assumed annual return); estimated Bitcoin price ${spotPrice>0?money(btcUnitPriceAtTarget)+' per BTC':'unavailable until BTC spot price is refreshed'}; estimated net worth ${money(netWorthVals[years])}. Bitcoin assumes no additional purchases and compounds from its current market value${btcStart===0?' (refresh BTC spot price to populate the Bitcoin line)':''}. Home value, Health Savings Account Cash and card balances are held constant; mortgage principal is reduced monthly using a 0.00% rate and $0.00 payment.`;
+}
+['return','bitcoinReturn','contribution','age','fiAge','edit401','editRoth','editRobinhoodRoth','editRobinhoodInvestments','editHsa'].forEach(id=>$(id).addEventListener('input',()=>project()));
+$('save').onclick=()=>{persist();refresh();project();$('saveStatus').textContent='Saved on this device in this browser.'};
+$('recalc').onclick=()=>{project();persist()};
+async function getBtcPrice(){
+ const sources=[
+  {name:'Coinbase',url:'https://api.coinbase.com/v2/prices/BTC-USD/spot',read:j=>Number(j.data.amount)},
+  {name:'Kraken',url:'https://api.kraken.com/0/public/Ticker?pair=XBTUSD',read:j=>Number(j.result[Object.keys(j.result)[0]].c[0])},
+  {name:'CoinGecko',url:'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd',read:j=>Number(j.bitcoin.usd)}
+ ];
+ let errors=[];
+ for(const src of sources){
+  try{
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);
+   const response=await fetch(src.url,{cache:'no-store',signal:controller.signal});clearTimeout(timer);
+   if(!response.ok)throw new Error('HTTP '+response.status);
+   const json=await response.json(),price=src.read(json);
+   if(!Number.isFinite(price)||price<=0)throw new Error('Invalid price data');
+   return {price,source:src.name};
+  }catch(err){errors.push(src.name+': '+(err.name==='AbortError'?'timed out':err.message));}
+ }
+ throw new Error(errors.join(' · '));
+}
+$('refreshBtc').onclick=async()=>{
+ const status=$('btcStatus');status.textContent='Trying live BTC price sources…';
+ try{
+  const result=await getBtcPrice(),p=result.price,at=new Date();
+  $('btcPrice').textContent='BTC spot price: '+money(p)+' · '+result.source;
+  $('btcUsd').textContent=money((num('editSats')/1e8+num('editRobinhoodSats')/1e8+num('editBABSats')+num('editCoinbaseBtc')+num('editFoldBtc')+num('editStrikeSats')/1e8)*p);
+  refresh();
+  project();
+  status.textContent='Updated '+at.toLocaleString();
+  localStorage.setItem('btcPrice',JSON.stringify({p,at:at.toISOString(),source:result.source}));
+ }catch(e){
+  status.textContent='Live price unavailable. '+e.message+' — open this file in a browser with internet access and try again.';
+ }
+};
+$('export').onclick=()=>{persist();let blob=new Blob([localStorage.getItem('personalFinanceDashboard')||'{}'],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='finance-dashboard-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('import').onclick=()=>$('fileIn').click();
+$('fileIn').onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());Object.keys(defaults).forEach(k=>{if(d[k]!==undefined)$(k).value=d[k]});persist();refresh();project();$('saveStatus').textContent='Backup imported.'}catch(err){$('saveStatus').textContent='Could not import that backup file.'}};
+load();refresh();project();
+try{let saved=JSON.parse(localStorage.getItem('btcPrice')||'null');if(saved){$('btcPrice').textContent='Last saved BTC spot price: '+money(saved.p)+' (last saved)';$('btcUsd').textContent=money((num('editSats')/1e8+num('editRobinhoodSats')/1e8+num('editBABSats')+num('editCoinbaseBtc')+num('editFoldBtc')+num('editStrikeSats')/1e8)*saved.p)+' (last saved)';refresh();project()}}catch(e){}
+</script>
+</body></html>
