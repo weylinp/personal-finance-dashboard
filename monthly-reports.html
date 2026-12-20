@@ -132,10 +132,27 @@ function parsePdfLines(text){
  return out.sort((a,b)=>a.date.localeCompare(b.date))
 }
 function extractAppleCardSummary(text){
- const flat=text.replace(/\\s+/g,' ');
- const read=(label)=>{const re=new RegExp(label+'\\s+\\$?([\\d,]+\\.\\d{2})','i');const m=flat.match(re);return m?Number(m[1].replace(/,/g,'')):null};
- const previous=read('Previous Monthly Balance'),ending=read('Total Balance');
- const payments=read('Total payments for this period'),charges=read('Total charges, credits and returns'),interest=read('Total interest for this month');
+ const flat=text.replace(/\s+/g,' ');
+ const read=(label,excludePrevious=false)=>{
+  const re=new RegExp(label,'ig');let match,best=null;
+  while((match=re.exec(flat))!==null){
+   if(excludePrevious&&/Previous\s+$/i.test(flat.slice(Math.max(0,match.index-20),match.index)))continue;
+   const from=Math.max(0,match.index-100),to=Math.min(flat.length,match.index+180),window=flat.slice(from,to);
+   const amounts=[...window.matchAll(/-?\$?\s?\(?[\d,]+\.\d{2}\)?/g)];
+   if(!amounts.length)continue;
+   const local=match.index-from;
+   amounts.sort((a,b)=>Math.abs((a.index+a[0].length/2)-local)-Math.abs((b.index+b[0].length/2)-local));
+   const token=amounts[0][0],value=Number(token.replace(/[$,()\s]/g,'').replace(/^-/,''))*(token.includes('-')||token.includes('(')?-1:1);
+   if(best===null||Math.abs((amounts[0].index+amounts[0][0].length/2)-local)<best.distance)best={value,distance:Math.abs((amounts[0].index+amounts[0][0].length/2)-local)};
+  }
+  return best?best.value:null;
+ };
+ const previous=read('Previous Monthly Balance');
+ const ending=read('Total Balance',true);
+ const paymentsRaw=read('Total payments for this period');
+ const charges=read('Total charges, credits and returns');
+ const interest=read('Total interest for this month');
+ const payments=paymentsRaw===null?null:Math.abs(paymentsRaw);
  if(previous===null&&ending===null&&payments===null&&charges===null&&interest===null)return null;
  const expected=previous!==null&&payments!==null&&charges!==null&&interest!==null?previous-payments+charges+interest:null;
  return {previous,ending,payments,charges,interest,expected,difference:expected!==null&&ending!==null?ending-expected:null};
