@@ -110,7 +110,7 @@ let cardStatements=(()=>{try{const saved=JSON.parse(localStorage.getItem(STATEME
 function saveCardStatements(){localStorage.setItem(STATEMENTS_KEY,JSON.stringify(cardStatements));}
 function pdfDate(raw){const m=raw.match(/^(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{2,4}))?$/);if(!m)return null;const y=m[3]?(m[3].length===2?'20'+m[3]:m[3]):current().slice(0,4);const d=new Date(Number(y),Number(m[1])-1,Number(m[2]));if(d.getMonth()!==Number(m[1])-1||d.getDate()!==Number(m[2]))return null;return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function parsePdfLines(text){
- const out=[],lines=text.split(/\r?\n/),isAppleCard=/Apple Card Customer|Apple Card is issued by Goldman Sachs/i.test(text),isFold=/Fold Bitcoin Credit Card|Payments and Credits|Stripe Issuing/i.test(text);
+ const out=[],lines=text.split(/\r?\n/),isAppleCard=/Apple Card Customer|Apple Card is issued by Goldman Sachs/i.test(text),isFold=/Fold Bitcoin Credit Card|Payments and Credits|Stripe Issuing/i.test(text),isCoinbase=/Coinbase One Card/i.test(text);
  let section='',statementEnd=null;
  const period=text.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2}\s*[—–-]\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),?\s+(\d{4})\b/i);
  if(period){const monthNames=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];const month=monthNames.indexOf(period[2].slice(0,3).toLowerCase());if(month>=0)statementEnd=period[4]+'-'+String(month+1).padStart(2,'0')+'-'+String(Number(period[3])).padStart(2,'0')}
@@ -130,7 +130,7 @@ function parsePdfLines(text){
   const last=moneyMatches[moneyMatches.length-1],token=last[0],amountNum=Number(token.replace(/[$,()\s]/g,'').replace(/^-/,''));if(!Number.isFinite(amountNum))continue;
   let description=line.replace(dateToken,'').replace(token,'').replace(/\s+/g,' ').trim().replace(/^[-|]+|[-|]+$/g,'').trim();if(!description)continue;
   let amount,category;
-  if(isAppleCard||isFold){amount=section==='payments'?Math.abs(amountNum):-Math.abs(amountNum);category=section==='payments'?'Transfer':section==='interest'?'Debt payment':classify(description)}
+  if(isAppleCard||isFold||isCoinbase){amount=section==='payments'?Math.abs(amountNum):-Math.abs(amountNum);category=section==='payments'?'Transfer':section==='interest'?'Debt payment':classify(description)}
   else{const negative=token.includes('-')||token.includes('(')||/\b(debit|withdrawal|purchase|payment|fee)\b/i.test(line);amount=negative?-Math.abs(amountNum):Math.abs(amountNum);category=amount>0?'Income':classify(description)}
   out.push({date,description,amount,category});
  }
@@ -173,8 +173,12 @@ function extractFoldSummary(text){
 }
 function extractCoinbaseSummary(text){
  const flat=text.replace(/\\s+/g,' ');
- const read=label=>{const m=flat.match(new RegExp(label+'\\\\s+\\\\(?-?\\\\$?([\\\\d,]+\\\\.\\\\d{2})\\\\)?','i'));return m?Number(m[1].replace(/,/g,'')):null};
- const previous=read('Previous balance'),ending=read('New balance as of'),paymentsRaw=read('Payments and credits'),charges=read('Purchases'),interest=read('Interest');
+ const read=re=>{const m=flat.match(re);return m?Number(m[1].replace(/,/g,'')):null};
+ const previous=read(/Previous balance\\s+\\$?([\\d,]+\\.\\d{2})/i);
+ const ending=read(/New balance as of\\s+[A-Za-z]+\\s+\\d{1,2},?\\s+\\d{4}\\s+\\$?([\\d,]+\\.\\d{2})/i);
+ const paymentsRaw=read(/Payments and credits\\s+-?\\$?([\\d,]+\\.\\d{2})/i);
+ const charges=read(/Purchases\\s+\\$?([\\d,]+\\.\\d{2})/i);
+ const interest=read(/Interest\\s+\\$?([\\d,]+\\.\\d{2})/i);
  if(previous===null&&ending===null&&paymentsRaw===null&&charges===null&&interest===null)return null;
  const payments=paymentsRaw===null?null:Math.abs(paymentsRaw);
  const expected=previous!==null&&payments!==null&&charges!==null&&interest!==null?previous-payments+charges+interest:null;
