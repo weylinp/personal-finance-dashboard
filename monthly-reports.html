@@ -118,7 +118,7 @@ function parsePdfLines(text){
   const last=moneyMatches[moneyMatches.length-1],token=last[0],amountNum=Number(token.replace(/[$,()\s]/g,'').replace(/^-/,''));if(!Number.isFinite(amountNum))continue;
   let description=line.replace(dm[1],'').replace(token,'').replace(/\s+/g,' ').trim().replace(/^[-|]+|[-|]+$/g,'').trim();if(!description)continue;
   let amount,category;
-  if(isAppleCard){amount=-Math.abs(amountNum);category=section==='payments'?'Transfer':classify(description)}
+  if(isAppleCard){amount=section==='payments'?Math.abs(amountNum):-Math.abs(amountNum);category=section==='payments'?'Transfer':classify(description)}
   else{const negative=token.includes('-')||token.includes('(')||/\b(debit|withdrawal|purchase|payment|fee)\b/i.test(line);amount=negative?-Math.abs(amountNum):Math.abs(amountNum);category=amount>0?'Income':classify(description)}
   out.push({date,description,amount,category});
  }
