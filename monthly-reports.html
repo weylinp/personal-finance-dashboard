@@ -178,7 +178,7 @@ function parseCoinbaseRows(text){
  for(let i=0;i<dates.length;i++){
   const m=dates[i],start=m.index,end=i+1<dates.length?dates[i+1].index:Math.min(text.length,m.index+500);
   const block=text.slice(start,end);
-  const before=text.slice(Math.max(0,start-500),start);
+  const before=text.slice(0,start);
   const paymentHeader=before.lastIndexOf('Payments and credits')>before.lastIndexOf('Transactions');
   const transactionHeader=before.lastIndexOf('Transactions')>before.lastIndexOf('Payments and credits');
   const interestHeader=before.lastIndexOf('Interest charged')>Math.max(before.lastIndexOf('Transactions'),before.lastIndexOf('Payments and credits'));
