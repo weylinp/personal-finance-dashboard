@@ -118,7 +118,9 @@ function parsePdfLines(text){
  if(period){const monthNames=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];const month=monthNames.indexOf(period[2].slice(0,3).toLowerCase());if(month>=0)statementEnd=period[4]+'-'+String(month+1).padStart(2,'0')+'-'+String(Number(period[3])).padStart(2,'0')}
  for(const raw of lines){
   const line=raw.replace(/\s+/g,' ').trim();if(line.length<5)continue;
-  if(/^payments$/i.test(line)){section='payments';continue}
+  if(/^payments(?: and credits)?$/i.test(line)){section='payments';continue}
+  if(/^new purchases$/i.test(line)){section='purchases';continue}
+  if(/^interest charged$/i.test(line)){section='interest';continue}
   if(/^transactions$/i.test(line)){section='transactions';continue}
   const dm=line.match(/(?:^|\s)(\d{1,2}[\/-]\d{1,2}(?:[\/-]\d{2,4})?)(?=\s|$)/);
   if(!dm)continue;const date=pdfDate(dm[1]);if(!date)continue;
@@ -126,7 +128,7 @@ function parsePdfLines(text){
   const last=moneyMatches[moneyMatches.length-1],token=last[0],amountNum=Number(token.replace(/[$,()\s]/g,'').replace(/^-/,''));if(!Number.isFinite(amountNum))continue;
   let description=line.replace(dm[1],'').replace(token,'').replace(/\s+/g,' ').trim().replace(/^[-|]+|[-|]+$/g,'').trim();if(!description)continue;
   let amount,category;
-  if(isAppleCard){amount=section==='payments'?Math.abs(amountNum):-Math.abs(amountNum);category=section==='payments'?'Transfer':classify(description)}
+  if(isAppleCard||isFold){amount=section==='payments'?Math.abs(amountNum):-Math.abs(amountNum);category=section==='payments'?'Transfer':section==='interest'?'Debt payment':classify(description)}
   else{const negative=token.includes('-')||token.includes('(')||/\b(debit|withdrawal|purchase|payment|fee)\b/i.test(line);amount=negative?-Math.abs(amountNum):Math.abs(amountNum);category=amount>0?'Income':classify(description)}
   out.push({date,description,amount,category});
  }
@@ -135,7 +137,7 @@ function parsePdfLines(text){
   if(interestLine){const matches=[...interestLine.matchAll(/\$?\s?([\d,]+\.\d{2})/g)];if(matches.length){const value=Number(matches[matches.length-1][1].replace(/,/g,''));if(value>0&&!out.some(r=>/interest charge/i.test(r.description))){out.push({date:statementEnd||current()+'-28',description:'Apple Card interest charge (statement)',amount:-value,category:'Debt payment'})}}}
  }
  if(isFold){
-  const interestMatch=text.match(/Total Interest for this Period\\s+\\$?([\\d,]+\\.\\d{2})/i);
+  const interestMatch=text.match(/Total Interest for this Period\s+\$?([\d,]+\.\d{2})/i);
   if(interestMatch){const value=Number(interestMatch[1].replace(/,/g,''));if(value>0&&!out.some(r=>/interest charge/i.test(r.description))){out.push({date:statementEnd||current()+'-28',description:'Fold card interest charge',amount:-value,category:'Debt payment'})}}
  }
  return out.sort((a,b)=>a.date.localeCompare(b.date))
@@ -183,4 +185,7 @@ $('backupFile').onchange=async e=>{try{const x=JSON.parse(await e.target.files[0
 function applyTheme(theme){document.body.classList.toggle('dark',theme==='dark');localStorage.setItem('dashboardTheme',theme);const dark=theme==='dark';$('themeToggle').textContent=dark?'☀️ Light mode':'🌙 Dark mode';$('themeToggle').setAttribute('aria-pressed',String(dark))}
 $('themeToggle').onclick=()=>applyTheme(document.body.classList.contains('dark')?'light':'dark');
 $('txDate').value='2026-11-01';$('newMonth').value='2026-10';ensure('2026-11');applyTheme(localStorage.getItem('dashboardTheme')||'light');draw();
+</script>
+<script>
+(()=>{const button=document.getElementById('themeToggle');if(!button)return;const set=dark=>{document.body.classList.toggle('dark',dark);try{localStorage.setItem('dashboardTheme',dark?'dark':'light')}catch{}button.textContent=dark?'☀️ Light mode':'🌙 Dark mode';button.setAttribute('aria-pressed',String(dark))};let saved='light';try{saved=localStorage.getItem('dashboardTheme')||'light'}catch{}set(saved==='dark');button.addEventListener('click',()=>set(!document.body.classList.contains('dark')))})();
 </script></body></html>
