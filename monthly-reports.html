@@ -173,35 +173,40 @@ function extractFoldSummary(text){
 }
 function parseWellsFargoCheckingItems(items,statementText=''){
  const rows=[],byPage=new Map();
- const yearMatch=statementText.match(/(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+(20\d{2})/i);
+ const yearMatch=statementText.match(/(?:January|February|March|April|May|June|July|August|September|October|November|December)\\s+\\d{1,2},?\\s+(20\\d{2})/i);
  const year=yearMatch?Number(yearMatch[1]):Number(current().slice(0,4));
  for(const it of items){
   const s=String(it.str||'').trim();if(!s)continue;
-  const x=Number(it.transform?.[4]??0),y=Number(it.transform?.[5]??0);
-  const page=it._pageNumber||0;
+  const x=Number(it.transform?.[4]??0),y=Number(it.transform?.[5]??0),page=it._pageNumber||0;
   if(!byPage.has(page))byPage.set(page,[]);
   byPage.get(page).push({s,x,y});
  }
  for(const list of byPage.values()){
   list.sort((a,b)=>b.y-a.y||a.x-b.x);
-  for(const dateCell of list){
-   const dm=dateCell.s.match(/^(\d{1,2})\/(\d{1,2})$/);
-   if(!dm||dateCell.x>125)continue;
-   const line=list.filter(z=>Math.abs(z.y-dateCell.y)<=3);
-   const amounts=line.filter(z=>z.x>=385&&z.x<560&&/^\$?[\d,]+\.\d{2}$/.test(z.s));
-   if(!amounts.length)continue;
-   const amountCell=amounts.sort((a,b)=>a.x-b.x)[0];
-   const raw=Number(amountCell.s.replace(/[$,]/g,''));
-   if(!Number.isFinite(raw)||raw===0)continue;
-   const description=line.filter(z=>z.x>=85&&z.x<390).sort((a,b)=>a.x-b.x).map(z=>z.s).join(' ').replace(/\s+/g,' ').trim();
+  const dates=list.filter(z=>/^\\d{1,2}\\/\\d{1,2}$/.test(z.s)&&z.x<100);
+  for(let i=0;i<dates.length;i++){
+   const d=dates[i],next=dates[i+1],dm=d.s.match(/^(\\d{1,2})\\/(\\d{1,2})$/);
+   if(!dm)continue;
+   // Wells Fargo checking columns: description starts near x=150;
+   // deposits are around x=405, withdrawals around x=480, daily balance around x=545.
+   const sameRow=list.filter(z=>Math.abs(z.y-d.y)<=2.5);
+   const money=sameRow.filter(z=>z.x>=395&&z.x<525&&/^\\$?[\\d,]+\\.\\d{2}$/.test(z.s));
+   if(money.length!==1)continue;
+   const amountCell=money[0],raw=Number(amountCell.s.replace(/[$,]/g,''));
+   if(!Number.isFinite(raw)||raw<=0)continue;
+   const descriptionParts=sameRow.filter(z=>z.x>=140&&z.x<395).sort((a,b)=>a.x-b.x).map(z=>z.s);
+   // Append wrapped description lines until the next dated transaction, but never append balance/footnote text.
+   const lower=Math.min(d.y,next?next.y:d.y-90),upper=d.y;
+   const continuation=list.filter(z=>z.y<upper-2.5&&z.y>lower+2.5&&z.x>=140&&z.x<395);
+   const description=[...descriptionParts,...continuation.sort((a,b)=>b.y-a.y||a.x-b.x).map(z=>z.s)].join(' ').replace(/\\s+/g,' ').trim();
    if(!description)continue;
-   const month=Number(dm[1]),day=Number(dm[2]);
-   const date=new Date(year,month-1,day);
-   if(date.getFullYear()!==year||date.getMonth()!==month-1||date.getDate()!==day)continue;
-   const deposit=amountCell.x<465;
+   const month=Number(dm[1]),day=Number(dm[2]),dateObj=new Date(year,month-1,day);
+   if(dateObj.getFullYear()!==year||dateObj.getMonth()!==month-1||dateObj.getDate()!==day)continue;
+   const deposit=amountCell.x<460;
    let category='Other';
    if(/payroll|salary|wages|direct deposit/i.test(description))category='Income';
    else if(/transfer|overdraft xfer|acorns|robinhood|stash|coinbase|cash app|venmo|fold|paypal|platinum card|first neighbor|credit crd autopay|wf pl cc payment/i.test(description))category='Transfer';
+   else if(/purchase|amazon|payment/i.test(description))category='Other';
    rows.push({date:year+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0'),description,amount:deposit?raw:-raw,category});
   }
  }
