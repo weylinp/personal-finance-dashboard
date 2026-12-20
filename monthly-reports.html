@@ -120,8 +120,8 @@ function parsePdfLines(text){
   if(/^new purchases$/i.test(line)){section='purchases';continue}
   if(/^interest charged$/i.test(line)){section='interest';continue}
   if(/^transactions$/i.test(line)){section='transactions';continue}
-  const textDate=line.match(/\\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\s+(\\d{1,2}),?\\s+(\\d{4})\\b/i);
-  const numericDate=line.match(/(?:^|\\s)(\\d{1,2}[\\/-]\\d{1,2}(?:[\\/-]\\d{2,4})?)(?=\\s|$)/);
+  const textDate=line.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),?\s+(\d{4})\b/i);
+  const numericDate=line.match(/(?:^|\s)(\d{1,2}[\/-]\d{1,2}(?:[\/-]\d{2,4})?)(?=\s|$)/);
   let date=null,dateToken='';
   if(textDate){const mi=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(textDate[1].slice(0,3).toLowerCase());date=textDate[3]+'-'+String(mi+1).padStart(2,'0')+'-'+String(Number(textDate[2])).padStart(2,'0');dateToken=textDate[0]}
   else if(numericDate){date=pdfDate(numericDate[1]);dateToken=numericDate[1]}
@@ -172,13 +172,13 @@ function extractFoldSummary(text){
  return {isAppleCard:true,cardName:'Fold',previous,ending,payments,charges,interest,expected,difference:expected!==null&&ending!==null?ending-expected:null};
 }
 function extractCoinbaseSummary(text){
- const flat=text.replace(/\\s+/g,' ');
+ const flat=text.replace(/\s+/g,' ');
  const read=re=>{const m=flat.match(re);return m?Number(m[1].replace(/,/g,'')):null};
- const previous=read(/Previous balance\\s+\\$?([\\d,]+\\.\\d{2})/i);
- const ending=read(/New balance as of\\s+[A-Za-z]+\\s+\\d{1,2},?\\s+\\d{4}\\s+\\$?([\\d,]+\\.\\d{2})/i);
- const paymentsRaw=read(/Payments and credits\\s+-?\\$?([\\d,]+\\.\\d{2})/i);
- const charges=read(/Purchases\\s+\\$?([\\d,]+\\.\\d{2})/i);
- const interest=read(/Interest\\s+\\$?([\\d,]+\\.\\d{2})/i);
+ const previous=read(/Previous balance\s+\$?([\d,]+\.\d{2})/i);
+ const ending=read(/New balance as of\s+[A-Za-z]+\s+\d{1,2},?\s+\d{4}\s+\$?([\d,]+\.\d{2})/i);
+ const paymentsRaw=read(/Payments and credits\s+-?\$?([\d,]+\.\d{2})/i);
+ const charges=read(/Purchases\s+\$?([\d,]+\.\d{2})/i);
+ const interest=read(/Interest\s+\$?([\d,]+\.\d{2})/i);
  if(previous===null&&ending===null&&paymentsRaw===null&&charges===null&&interest===null)return null;
  const payments=paymentsRaw===null?null:Math.abs(paymentsRaw);
  const expected=previous!==null&&payments!==null&&charges!==null&&interest!==null?previous-payments+charges+interest:null;
