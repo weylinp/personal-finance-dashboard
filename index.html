@@ -38,7 +38,7 @@ button.secondary{background:#e8eef5;color:#17365d}button.danger{background:#fff0
 footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
 .header-inner{max-width:1180px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:14px}
 header{padding:20px max(20px,calc((100% - 1180px)/2))}
-header .theme-toggle{white-space:nowrap;background:#ffffff20;border:1px solid #ffffff65;color:#fff}
+header .theme-toggle{white-space:nowrap;background:#ffffff20;border:1px solid #ffffff65;color:#fff}\nheader .month-link{white-space:nowrap;background:#ffffff20;border:1px solid #ffffff65;color:#fff;text-decoration:none;padding:10px 14px;border-radius:9px;font-weight:650}
 body.dark{--bg:#111827;--card:#1f2937;--ink:#e5e7eb;--muted:#aab4c3;--line:#374151;--navy:#315d89;--blue:#263d56;--green:#1f3b30;--gold:#493d20}
 body.dark .card{box-shadow:0 2px 10px #0003}
 body.dark input{background:#111827;color:var(--ink);border-color:#4b5563}
@@ -51,7 +51,7 @@ body.dark .bar{background:#374151}
 </style>
 </head>
 <body>
-<header><div class="header-inner"><div><h1>Personal Finance & Wealth Dashboard</h1><p>Local browser dashboard · editable figures · BTC price refresh</p></div><button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">🌙 Dark mode</button></div></header>
+<header><div class="header-inner"><div><h1>Personal Finance & Wealth Dashboard</h1><p>Local browser dashboard · editable figures · BTC price refresh</p></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><a class="month-link" href="monthly-reports.html">Monthly history</a><button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">🌙 Dark mode</button></div></div></header>
 <main>
 <section class="card">
  <h2>Bitcoin holdings · all platforms</h2>
@@ -177,8 +177,7 @@ function drawAccountAllocation(){
  const total=items.reduce((s,x)=>s+Math.max(0,x[1]),0),bar=$('accountAllocationBar'),legend=$('accountAllocationLegend');
  if(!bar||!legend)return;
  bar.innerHTML='';legend.innerHTML='';
- if(total<=0){bar.innerHTML='<span style="width:100%;background:#94a3b8"></span>';legend.textContent='Enter account balances to see allocation percentages.';return;}
- items.forEach(([name,value,color])=>{
+ if(total<=0){bar.innerHTML='<span style="width:100%;background:#94a3b8"></span>';legend.textContent='Enter account balances to see allocation percentages.';return;} items.forEach(([name,value,color])=>{
   const pct=Math.max(0,value)/total*100;
   if(pct>0){const segment=document.createElement('span');segment.style.width=pct+'%';segment.style.background=color;segment.title=name+': '+pct.toFixed(1)+'%';bar.appendChild(segment);}
   const line=document.createElement('div');
@@ -357,8 +356,7 @@ $('recalc').onclick=()=>{project();persist()};
 $('extraMortgageSlider').addEventListener('input',drawMortgageChart);
 ['editMortgage','editMortgageRate','editMortgagePayment','editOriginalLoan','editLoanTerm','editInterestPaid'].forEach(id=>$(id).addEventListener('input',()=>{drawMortgageChart();drawHouseCost()}));
 $('extraCardSlider').addEventListener('input',drawCardPayoff);$('cardApr').addEventListener('input',drawCardPayoff);['editCard1','editCard2'].forEach(id=>$(id).addEventListener('input',drawCardPayoff));
-async function getBtcPrice(){
- const sources=[
+async function getBtcPrice(){ const sources=[
   {name:'Coinbase',url:'https://api.coinbase.com/v2/prices/BTC-USD/spot',read:j=>Number(j.data.amount)},
   {name:'Kraken',url:'https://api.kraken.com/0/public/Ticker?pair=XBTUSD',read:j=>Number(j.result[Object.keys(j.result)[0]].c[0])},
   {name:'CoinGecko',url:'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd',read:j=>Number(j.bitcoin.usd)}
