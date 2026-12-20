@@ -329,5 +329,26 @@ $('themeToggle').onclick=()=>applyTheme(document.body.classList.contains('dark')
 $('txDate').value='2026-11-01';$('newMonth').value='2026-10';ensure('2026-11');applyTheme(localStorage.getItem('dashboardTheme')||'light');draw();
 </script>
 <script>
+(()=> {
+ const button=document.getElementById('extractPdf');
+ const status=document.getElementById('pdfStatus');
+ const importButton=document.getElementById('importPdfRows');
+ if(!button||!status||!importButton)return;
+ importButton.disabled=true;
+ button.addEventListener('click',()=>{
+  status.textContent='Starting PDF extraction…';
+  importButton.disabled=true;
+  if(typeof button.onclick!=='function'){
+   status.textContent='The PDF importer did not initialize. Refresh the page; if this continues, the page script has an error.';
+   return;
+  }
+  setTimeout(()=>{
+   if(status.textContent==='Starting PDF extraction…')
+    status.textContent='Still working… If this message does not change, the PDF reader may not have loaded.';
+  },1200);
+ },true);
+})();
+</script>
+<script>
 (()=>{const button=document.getElementById('themeToggle');if(!button)return;const set=dark=>{document.body.classList.toggle('dark',dark);try{localStorage.setItem('dashboardTheme',dark?'dark':'light')}catch{}button.textContent=dark?'☀️ Light mode':'🌙 Dark mode';button.setAttribute('aria-pressed',String(dark))};let saved='light';try{saved=localStorage.getItem('dashboardTheme')||'light'}catch{}set(saved==='dark');button.addEventListener('click',()=>set(!document.body.classList.contains('dark')))})();
 </script></body></html>
