@@ -173,7 +173,7 @@ function extractFoldSummary(text){
 }
 function parseWellsFargoCheckingItems(items,statementText=''){
  const rows=[],byPage=new Map();
- const yearMatch=statementText.match(/Wells Fargo Everyday Checking\\s+([A-Za-z]+)\\s+\\d{1,2},?\\s+(20\\d{2})/i)||statementText.match(/([A-Za-z]+)\\s+\\d{1,2},?\\s+(20\\d{2})/i);
+ const yearMatch=statementText.match(/Wells Fargo Everyday Checking\s+([A-Za-z]+)\s+\d{1,2},?\s+(20\d{2})/i)||statementText.match(/([A-Za-z]+)\s+\d{1,2},?\s+(20\d{2})/i);
  const year=yearMatch?Number(yearMatch[2]):Number(current().slice(0,4));
  for(const it of items){
   const s=String(it.str||'').trim();if(!s)continue;
@@ -183,16 +183,16 @@ function parseWellsFargoCheckingItems(items,statementText=''){
  }
  for(const list of byPage.values()){
   list.sort((a,b)=>b.y-a.y||a.x-b.x);
-  const dates=list.filter(z=>/^\\d{1,2}\\/\\d{1,2}$/.test(z.s)&&z.x<100);
+  const dates=list.filter(z=>/^\d{1,2}\/\d{1,2}$/.test(z.s)&&z.x<100);
   for(const d of dates){
-   const dm=d.s.match(/^(\\d{1,2})\\/(\\d{1,2})$/);if(!dm)continue;
+   const dm=d.s.match(/^(\d{1,2})\/(\d{1,2})$/);if(!dm)continue;
    const sameRow=list.filter(z=>Math.abs(z.y-d.y)<=2.5);
    // Only read the two transaction amount columns. The daily-balance column is farther right.
-   const money=sameRow.filter(z=>z.x>=380&&z.x<535&&/^\\$?[\\d,]+\\.\\d{2}$/.test(z.s));
+   const money=sameRow.filter(z=>z.x>=380&&z.x<535&&/^\$?[\d,]+\.\d{2}$/.test(z.s));
    if(money.length!==1)continue;
    const amountCell=money[0],raw=Number(amountCell.s.replace(/[$,]/g,''));
    if(!Number.isFinite(raw)||raw<=0)continue;
-   const description=sameRow.filter(z=>z.x>=125&&z.x<380).sort((a,b)=>a.x-b.x).map(z=>z.s).join(' ').replace(/\\s+/g,' ').trim();
+   const description=sameRow.filter(z=>z.x>=125&&z.x<380).sort((a,b)=>a.x-b.x).map(z=>z.s).join(' ').replace(/\s+/g,' ').trim();
    if(!description)continue;
    const month=Number(dm[1]),day=Number(dm[2]),dateObj=new Date(year,month-1,day);
    if(dateObj.getFullYear()!==year||dateObj.getMonth()!==month-1||dateObj.getDate()!==day)continue;
