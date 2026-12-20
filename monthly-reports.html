@@ -159,12 +159,12 @@ function extractAppleCardSummary(text){
  return {isAppleCard:true,previous,ending,payments,charges,interest,expected,difference:expected!==null&&ending!==null?ending-expected:null};
 }
 function extractFoldSummary(text){
- const flat=text.replace(/\\s+/g,' ');
- const read=(label)=>{const re=new RegExp(label+'\\\\s+\\\\(?\\\\$?([\\\\d,]+\\\\.\\\\d{2})\\\\)?','i');const m=flat.match(re);return m?Number(m[1].replace(/,/g,'')):null};
+ const flat=text.replace(/\s+/g,' ');
+ const read=(label)=>{const re=new RegExp(label+'\\s+\\(?\\$?([\\d,]+\\.\\d{2})\\)?','i');const m=flat.match(re);return m?Number(m[1].replace(/,/g,'')):null};
  const previous=read('Previous Balance'),ending=read('New Balance'),paymentsRaw=read('Payments/Credits'),charges=read('Purchases'),interest=read('Interest Charged');
  const payments=paymentsRaw===null?null:Math.abs(paymentsRaw);
  if(previous===null&&ending===null&&payments===null&&charges===null&&interest===null)return null;
- const expected=previous!==null&&payments!==null&&charges!==null&&interest!==null?previous-payments+charges+interest: null;
+ const expected=previous!==null&&payments!==null&&charges!==null&&interest!==null?previous-payments+charges+interest:null;
  return {isAppleCard:true,cardName:'Fold',previous,ending,payments,charges,interest,expected,difference:expected!==null&&ending!==null?ending-expected:null};
 }
 function drawPdfPreview(){
