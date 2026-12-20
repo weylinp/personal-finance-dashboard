@@ -177,7 +177,7 @@ function parseCoinbaseRows(text){
  const dates=[...text.matchAll(dateRe)];
  for(let i=0;i<dates.length;i++){
   const m=dates[i],start=m.index,end=i+1<dates.length?dates[i+1].index:Math.min(text.length,m.index+500);
-  const block=text.slice(start,end);
+  const block=text.slice(start,end);const rowLine=block.split(/\\r?\\n/)[0];
   const before=text.slice(0,start);
   const paymentHeader=before.lastIndexOf('Payments and credits')>before.lastIndexOf('Transactions');
   const transactionHeader=before.lastIndexOf('Transactions')>before.lastIndexOf('Payments and credits');
@@ -190,7 +190,7 @@ function parseCoinbaseRows(text){
   if(!Number.isFinite(value))continue;
   const date=new Date(Number(m[3]),['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(m[1].slice(0,3).toLowerCase()),Number(m[2]));
   const iso=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
-  let description=block.slice(m[0].length,amounts[amounts.length-1].index).replace(/\s+/g,' ').trim();
+  let description=rowLine.slice(m[0].length,amounts[amounts.length-1].index).replace(/\s+/g,' ').trim();
   description=description.replace(/Coinbase One Card.*$/i,'').trim();
   if(!description)description=interestHeader?'Interest charge':paymentHeader?'Card payment':'Card purchase';
   const amount=paymentHeader?value:-value;
