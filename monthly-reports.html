@@ -173,7 +173,7 @@ function extractFoldSummary(text){
 }
 function parseWellsFargoCheckingItems(items,statementText=''){
  const rows=[],byPage=new Map();
- const yearMatch=statementText.match(/(?:January|February|March|April|May|June|July|August|September|October|November|December)\\s+\\d{1,2},?\\s+(20\\d{2})/i);
+ const yearMatch=statementText.match(/(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+(20\d{2})/i);
  const year=yearMatch?Number(yearMatch[1]):Number(current().slice(0,4));
  for(const it of items){
   const s=String(it.str||'').trim();if(!s)continue;
@@ -183,14 +183,14 @@ function parseWellsFargoCheckingItems(items,statementText=''){
  }
  for(const list of byPage.values()){
   list.sort((a,b)=>b.y-a.y||a.x-b.x);
-  const dates=list.filter(z=>/^\\d{1,2}\\/\\d{1,2}$/.test(z.s)&&z.x<100);
+  const dates=list.filter(z=>/^\d{1,2}\/\d{1,2}$/.test(z.s)&&z.x<100);
   for(let i=0;i<dates.length;i++){
-   const d=dates[i],next=dates[i+1],dm=d.s.match(/^(\\d{1,2})\\/(\\d{1,2})$/);
+   const d=dates[i],next=dates[i+1],dm=d.s.match(/^(\d{1,2})\/(\d{1,2})$/);
    if(!dm)continue;
    // Wells Fargo checking columns: description starts near x=150;
    // deposits are around x=405, withdrawals around x=480, daily balance around x=545.
    const sameRow=list.filter(z=>Math.abs(z.y-d.y)<=2.5);
-   const money=sameRow.filter(z=>z.x>=395&&z.x<525&&/^\\$?[\\d,]+\\.\\d{2}$/.test(z.s));
+   const money=sameRow.filter(z=>z.x>=395&&z.x<525&&/^\$?[\d,]+\.\d{2}$/.test(z.s));
    if(money.length!==1)continue;
    const amountCell=money[0],raw=Number(amountCell.s.replace(/[$,]/g,''));
    if(!Number.isFinite(raw)||raw<=0)continue;
@@ -198,7 +198,7 @@ function parseWellsFargoCheckingItems(items,statementText=''){
    // Append wrapped description lines until the next dated transaction, but never append balance/footnote text.
    const lower=Math.min(d.y,next?next.y:d.y-90),upper=d.y;
    const continuation=list.filter(z=>z.y<upper-2.5&&z.y>lower+2.5&&z.x>=140&&z.x<395);
-   const description=[...descriptionParts,...continuation.sort((a,b)=>b.y-a.y||a.x-b.x).map(z=>z.s)].join(' ').replace(/\\s+/g,' ').trim();
+   const description=[...descriptionParts,...continuation.sort((a,b)=>b.y-a.y||a.x-b.x).map(z=>z.s)].join(' ').replace(/\s+/g,' ').trim();
    if(!description)continue;
    const month=Number(dm[1]),day=Number(dm[2]),dateObj=new Date(year,month-1,day);
    if(dateObj.getFullYear()!==year||dateObj.getMonth()!==month-1||dateObj.getDate()!==day)continue;
