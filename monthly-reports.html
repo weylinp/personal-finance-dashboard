@@ -172,29 +172,43 @@ function extractFoldSummary(text){
  return {isAppleCard:true,cardName:'Fold',previous,ending,payments,charges,interest,expected,difference:expected!==null&&ending!==null?ending-expected:null};
 }
 function parseCoinbaseRows(text){
- const rows=[];
- let section='';
+ const rows=[];let section='';
  const lines=text.split(/\r?\n/);
  const dateRe=/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),?\s+(\d{4})\b/i;
- const amountRe=/(-?\$?\s*\(?[\d,]+\.\d{2}\)?)(?!.*\d)/;
+ const amountRe=/-?\$?\s*\(?[\d,]+\.\d{2}\)?/g;
+ let pending=null;
+ const save=()=>{
+  if(!pending)return;
+  const block=pending.lines.join(' ').replace(/\s+/g,' ').trim();
+  const matches=[...block.matchAll(amountRe)];
+  if(!matches.length){pending=null;return}
+  // Statement row contains one amount; use the first amount after its description.
+  const match=matches[0],raw=match[0];
+  const value=Math.abs(Number(raw.replace(/[$,()\s-]/g,'')));
+  let description=block.slice(0,match.index).replace(dateRe,'').replace(/Coinbase One Card.*$/i,'').trim();
+  if(!description)description=pending.section==='interest'?'Interest charge':pending.section==='payment'?'Card payment':'Card purchase';
+  if(Number.isFinite(value)&&!(/total |year-to-date|balance|payment due|available credit|credit limit/i.test(description))){
+   const d=pending.date;
+   rows.push({date:d,description,amount:pending.section==='payment'?value:-value,category:pending.section==='payment'?'Transfer':pending.section==='interest'?'Debt payment':classify(description)});
+  }
+  pending=null;
+ };
  for(const raw of lines){
   const line=raw.replace(/\s+/g,' ').trim();
-  if(/^\s*Payments and credits\s*$/i.test(line)){section='payment';continue}
-  if(/^\s*Transactions\s*$/i.test(line)){section='purchase';continue}
-  if(/^\s*Interest charged\s*$/i.test(line)){section='interest';continue}
-  if(!section)continue;
-  const dm=line.match(dateRe),am=line.match(amountRe);
-  if(!dm||!am)continue;
-  const description=line.slice(dm.index+dm[0].length,am.index).replace(/Coinbase One Card.*$/i,'').trim();
-  if(!description||/total |year-to-date|balance|payment due|available credit|credit limit/i.test(description))continue;
-  const value=Math.abs(Number(am[1].replace(/[$,()\s-]/g,'')));
-  if(!Number.isFinite(value))continue;
-  const month=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(dm[1].slice(0,3).toLowerCase());
-  const date=new Date(Number(dm[3]),month,Number(dm[2]));
-  const iso=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
-  const amount=section==='payment'?value:-value;
-  rows.push({date:iso,description,amount,category:section==='payment'?'Transfer':section==='interest'?'Debt payment':classify(description)});
+  if(/^Payments and credits$/i.test(line)){save();section='payment';continue}
+  if(/^Transactions$/i.test(line)){save();section='purchase';continue}
+  if(/^Interest charged$/i.test(line)){save();section='interest';continue}
+  if(/^Fees$/i.test(line)||/^Year-to-date summary$/i.test(line)||/^Interest charge calculation$/i.test(line)){save();section='';continue}
+  const dm=line.match(dateRe);
+  if(dm){
+   save();
+   if(!section)continue;
+   const month=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(dm[1].slice(0,3).toLowerCase());
+   const date=new Date(Number(dm[3]),month,Number(dm[2]));
+   pending={section,date:date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0'),lines:[line.slice(dm.index+dm[0].length).trim()]};
+  }else if(pending){pending.lines.push(line)}
  }
+ save();
  return rows;
 }
 function extractCoinbaseSummary(text){
