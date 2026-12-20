@@ -5,9 +5,12 @@
 <title>Monthly Finance History</title>
 <style>
 :root{color-scheme:light;--bg:#f4f6fa;--card:#fff;--ink:#172033;--muted:#667085;--line:#e5e9f0;--navy:#17365d;--green:#18794e;--red:#b42318}
+body.dark{color-scheme:dark;--bg:#111827;--card:#1f2937;--ink:#e5e7eb;--muted:#aab4c3;--line:#374151;--navy:#315d89;--green:#65d69a;--red:#ff7777}
+body.dark .card{box-shadow:0 2px 10px #0003}body.dark .metric,body.dark .empty{background:#263241}body.dark input,body.dark select{background:#111827;color:var(--ink);border-color:#4b5563}body.dark button.secondary{background:#374151;color:#e5e7eb}body.dark button.danger{background:#4a292b;color:#ffb4b4}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 header{background:linear-gradient(120deg,#132b49,#24527b);color:#fff;padding:22px max(18px,calc((100% - 1100px)/2))}
 header h1{margin:0 0 5px;font-size:25px}header p{margin:0;color:#d9e7f4}
+.header-inner{max-width:1100px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.header-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header a,header button.theme-toggle{white-space:nowrap;background:#ffffff20;border:1px solid #ffffff65;color:#fff;text-decoration:none;padding:10px 14px;border-radius:9px;font-weight:650}header button.theme-toggle{font:inherit;cursor:pointer}
 main{max-width:1100px;margin:20px auto;padding:0 16px 40px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:15px;box-shadow:0 2px 8px #17203308}
 h2{font-size:18px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.metric{background:#f8fafc;border-radius:10px;padding:13px}.kicker{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}.value{font-size:24px;font-weight:750;margin-top:5px;overflow-wrap:anywhere}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1;min-width:130px}label{font-size:13px;font-weight:650;display:block;margin-bottom:5px}
@@ -18,7 +21,7 @@ table{border-collapse:collapse;width:100%;margin-top:10px}th,td{padding:9px 7px;
 @media(max-width:650px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.value{font-size:20px}td,th{font-size:12px;padding:8px 4px}}
 </style></head>
 <body>
-<header><h1>Monthly Finance History</h1><p>Add any month, import transactions, and compare cash flow over time · stored in this browser only</p></header>
+<header><div class="header-inner"><div><h1>Monthly Finance History</h1><p>Add any month, import transactions, and compare cash flow over time · stored in this browser only</p></div><div class="header-actions"><a href="index.html">← Main dashboard</a><button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">🌙 Dark mode</button></div></div></header>
 <main>
 <section class="card">
  <div class="monthbar"><div><label for="monthPicker">Viewing month</label><input id="monthPicker" type="month" value="2026-11"></div><div><label for="newMonth">Add a month</label><input id="newMonth" type="month"></div><div style="flex:0 0 auto"><button id="addMonth">Add month</button></div></div>
@@ -93,5 +96,7 @@ $('deleteMonth').onclick=()=>{const m=current();if(confirm('Delete all transacti
 $('exportData').onclick=()=>{const blob=new Blob([JSON.stringify({version:1,months},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='monthly-finance-history.json';a.click();URL.revokeObjectURL(a.href)};
 $('importBackup').onclick=()=>$('backupFile').click();
 $('backupFile').onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text());if(!x.months||typeof x.months!=='object')throw Error();months=x.months;save();draw();$('backupStatus').textContent='Monthly data imported.'}catch{$('backupStatus').textContent='That backup file could not be imported.'}};
-$('txDate').value='2026-11-01';$('newMonth').value='2026-10';ensure('2026-11');draw();
+function applyTheme(theme){document.body.classList.toggle('dark',theme==='dark');localStorage.setItem('dashboardTheme',theme);const dark=theme==='dark';$('themeToggle').textContent=dark?'☀️ Light mode':'🌙 Dark mode';$('themeToggle').setAttribute('aria-pressed',String(dark))}
+$('themeToggle').onclick=()=>applyTheme(document.body.classList.contains('dark')?'light':'dark');
+$('txDate').value='2026-11-01';$('newMonth').value='2026-10';ensure('2026-11');applyTheme(localStorage.getItem('dashboardTheme')||'light');draw();
 </script></body></html>
