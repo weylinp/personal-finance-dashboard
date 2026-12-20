@@ -171,40 +171,44 @@ function extractFoldSummary(text){
  const expected=previous!==null&&payments!==null&&charges!==null&&interest!==null?previous-payments+charges+interest:null;
  return {isAppleCard:true,cardName:'Fold',previous,ending,payments,charges,interest,expected,difference:expected!==null&&ending!==null?ending-expected:null};
 }
-function parseWellsFargoCheckingItems(items){
- const rows=[],groups=new Map(),headers=[];
+function parseWellsFargoCheckingItems(items,statementText=''){
+ const rows=[],byPage=new Map();
+ const yearMatch=statementText.match(/(?:January|February|March|April|May|June|July|August|September|October|November|December)\\s+\\d{1,2},?\\s+(20\\d{2})/i);
+ const year=yearMatch?Number(yearMatch[1]):Number(current().slice(0,4));
  for(const it of items){
-  if(typeof it.str!=='string'||!it.str.trim())continue;
-  const s=it.str.trim(),x=it.transform?.[4]??0,y=it.transform?.[5]??0;
-  if(/deposits|additions|withdrawals|subtractions/i.test(s))headers.push({s,x});
-  const key=Math.round(y*2)/2;
-  if(!groups.has(key))groups.set(key,[]);
-  groups.get(key).push({str:s,x});
+  const s=String(it.str||'').trim();if(!s)continue;
+  const x=Number(it.transform?.[4]??0),y=Number(it.transform?.[5]??0);
+  const page=it._pageNumber||0;
+  if(!byPage.has(page))byPage.set(page,[]);
+  byPage.get(page).push({s,x,y});
  }
- const dep=headers.filter(h=>/deposits|additions/i.test(h.s)).map(h=>h.x);
- const wit=headers.filter(h=>/withdrawals|subtractions/i.test(h.s)).map(h=>h.x);
- if(!dep.length||!wit.length)return [];
- const depositX=Math.min(...dep),withdrawalX=Math.max(...wit);
- const mid=(depositX+withdrawalX)/2;
- for(const y of [...groups.keys()].sort((a,b)=>b-a)){
-  const cells=groups.get(y).sort((a,b)=>a.x-b.x);
-  const dc=cells.find(z=>z.x<150&&/^\d{1,2}\/\d{1,2}$/.test(z.str));
-  if(!dc)continue;
-  const money=cells.filter(z=>/^\$?[\d,]+\.\d{2}$/.test(z.str));
-  const target=money.filter(z=>Math.abs(z.x-(depositX+withdrawalX)/2)<180);
-  if(!target.length)continue;
-  const ac=target.sort((a,b)=>Math.abs(a.x-mid)-Math.abs(b.x-mid))[0];
-  const desc=cells.filter(z=>z.x>=120&&z.x<depositX-20).map(z=>z.str).join(' ').replace(/\s+/g,' ').trim();
-  if(!desc)continue;
-  const [m,d]=dc.str.split('/').map(Number),amount=Number(ac.str.replace(/[$,]/g,''));
-  if(!m||!d||!Number.isFinite(amount)||amount===0)continue;
-  const signed=ac.x<mid?amount:-amount;
-  let category='Other';
-  if(/payroll|salary|wages|direct deposit/i.test(desc))category='Income';
-  else if(/overdraft xfer|online transfer|recurring transfer|money transfer authorized|instant pmt from venmo|cash app|acorns|robinhood|stash|coinbase|fold, inc|paypal inst xfer|credit crd autopay|wf pl cc payment/i.test(desc))category='Transfer';
-  rows.push({date:'2026-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'),description:desc,amount:signed,category});
+ for(const list of byPage.values()){
+  list.sort((a,b)=>b.y-a.y||a.x-b.x);
+  const used=new Set();
+  for(let i=0;i<list.length;i++){
+   const dateCell=list[i],dm=dateCell.s.match(/^(\\d{1,2})\\/(\\d{1,2})$/);
+   if(!dm||dateCell.x>125)continue;
+   const line=list.filter(z=>Math.abs(z.y-dateCell.y)<=2.2);
+   const amounts=line.filter(z=>z.x>=385&&z.x<535&&/^\\$?[\\d,]+\\.\\d{2}$/.test(z.s));
+   if(!amounts.length)continue;
+   const amountCell=amounts.sort((a,b)=>a.x-b.x)[0];
+   const raw=Number(amountCell.s.replace(/[$,]/g,''));
+   if(!Number.isFinite(raw)||raw===0)continue;
+   const description=line.filter(z=>z.x>=85&&z.x<390).sort((a,b)=>a.x-b.x).map(z=>z.s).join(' ').replace(/\\s+/g,' ').trim();
+   if(!description)continue;
+   const month=Number(dm[1]),day=Number(dm[2]);
+   const date=new Date(year,month-1,day);
+   if(date.getFullYear()!==year||date.getMonth()!==month-1||date.getDate()!==day)continue;
+   const deposit=amountCell.x<465;
+   let category='Other';
+   if(/payroll|salary|wages|direct deposit/i.test(description))category='Income';
+   else if(/transfer|overdraft xfer|acorns|robinhood|stash|coinbase|cash app|venmo|fold|paypal|platinum card|first neighbor|credit crd autopay|wf pl cc payment/i.test(description))category='Transfer';
+   rows.push({date:year+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0'),description,amount:deposit?raw:-raw,category});
+  }
  }
- return rows.sort((a,b)=>a.date.localeCompare(b.date));
+ const unique=new Map();
+ for(const row of rows)unique.set(row.date+'|'+row.description+'|'+row.amount,row);
+ return [...unique.values()].sort((a,b)=>a.date.localeCompare(b.date));
 }
 function parseWellsFargoRows(text){
  const rows=[];let section='';
@@ -307,7 +311,7 @@ function drawPdfPreview(){
 }
 window.deleteCardStatement=i=>{const sorted=cardStatements.slice().sort((a,b)=>(b.periodEnd||'').localeCompare(a.periodEnd||''));const target=sorted[i];if(!target||!confirm('Remove this saved statement summary?'))return;cardStatements=cardStatements.filter(s=>s!==target);saveCardStatements();drawPdfPreview()};
 window.editPdfRow=(i,k,v)=>{pdfRows[i][k]=k==='amount'?Number(v):v};
-$('extractPdf').onclick=async()=>{const file=$('pdfFile').files[0];if(!file){$('pdfStatus').textContent='Choose a PDF statement first.';return}if(!window.pdfjsLib){$('pdfStatus').textContent='PDF reader could not load. Check your internet connection and refresh the page.';return}try{$('pdfStatus').textContent='Reading PDF…';pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const data=new Uint8Array(await file.arrayBuffer());const doc=await pdfjsLib.getDocument({data}).promise;let text='',positionedItems=[];for(let p=1;p<=doc.numPages;p++){const page=await doc.getPage(p),content=await page.getTextContent();let line='';for(const item of content.items){positionedItems.push(item);line+=item.str+' ';if(item.hasEOL){text+=line+'\n';line=''}}text+=line+'\n'}pdfRows=/Wells Fargo Everyday Checking/i.test(text)?parseWellsFargoCheckingItems(positionedItems):/WELLS FARGO CREDIT CARD/i.test(text)?parseWellsFargoRows(text):/Coinbase One Card/i.test(text)?parseCoinbaseRows(text):parsePdfLines(text);pdfSummary=/WELLS FARGO CREDIT CARD/i.test(text)?extractWellsFargoSummary(text):/Coinbase One Card/i.test(text)?extractCoinbaseSummary(text):/Apple Card Customer|Apple Card is issued by Goldman Sachs/i.test(text)?extractAppleCardSummary(text):/Fold Bitcoin Credit Card|Payments and Credits|Stripe Issuing/i.test(text)?extractFoldSummary(text):null;if(pdfSummary){pdfSummary.cardName=pdfSummary.cardName||(/Fold Bitcoin Credit Card|Payments and Credits|Stripe Issuing/i.test(text)?'Fold':'Apple Card');const wfDates=text.match(/Statement Period\s+(\d{2}\/\d{2}\/\d{4})\s+to\s+(\d{2}\/\d{2}\/\d{4})/i);const dates=text.match(/Statement Period:\s*(\d{1,2}\/\d{1,2}\/\d{4})\s*-\s*(\d{1,2}\/\d{1,2}\/\d{4})/i);if(wfDates){pdfSummary.periodLabel=wfDates[1]+' – '+wfDates[2];pdfSummary.periodEnd=wfDates[2]}else if(dates){pdfSummary.periodLabel=dates[1]+' – '+dates[2];pdfSummary.periodEnd=dates[2]}else{const coin=text.match(/([A-Za-z]{3}\s+\d{1,2})\s*[–—-]\s*([A-Za-z]{3}\s+\d{1,2}),?\s+(\d{4})/);if(coin){pdfSummary.periodLabel=coin[1]+', '+coin[3]+' – '+coin[2]+', '+coin[3];pdfSummary.periodEnd=coin[2]+', '+coin[3]}else{const p=text.match(/Statement Period\s+([A-Za-z]+\s+\d{1,2},?\s+\d{4})/i);if(p){pdfSummary.periodLabel=p[1];pdfSummary.periodEnd=p[1]}}}const ix=cardStatements.findIndex(s=>s.cardName===pdfSummary.cardName&&s.periodEnd===pdfSummary.periodEnd);if(ix>=0)cardStatements[ix]=pdfSummary;else cardStatements.push(pdfSummary);saveCardStatements()}drawPdfPreview();draw();$('pdfStatus').textContent=pdfRows.length?'Found '+pdfRows.length+' possible transaction rows across '+doc.numPages+' page(s). Review before importing.':'No transaction rows could be identified. This may be a scanned PDF or an unsupported statement layout.'}catch(e){$('pdfStatus').textContent='Could not read this PDF: '+e.message}};
+$('extractPdf').onclick=async()=>{const file=$('pdfFile').files[0];if(!file){$('pdfStatus').textContent='Choose a PDF statement first.';return}if(!window.pdfjsLib){$('pdfStatus').textContent='PDF reader could not load. Check your internet connection and refresh the page.';return}try{$('pdfStatus').textContent='Reading PDF…';pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const data=new Uint8Array(await file.arrayBuffer());const doc=await pdfjsLib.getDocument({data}).promise;let text='',positionedItems=[];for(let p=1;p<=doc.numPages;p++){const page=await doc.getPage(p),content=await page.getTextContent();let line='';for(const item of content.items){positionedItems.push(item);line+=item.str+' ';if(item.hasEOL){text+=line+'\n';line=''}}text+=line+'\n'}pdfRows=/Wells Fargo Everyday Checking/i.test(text)?parseWellsFargoCheckingItems(positionedItems,text):/WELLS FARGO CREDIT CARD/i.test(text)?parseWellsFargoRows(text):/Coinbase One Card/i.test(text)?parseCoinbaseRows(text):parsePdfLines(text);pdfSummary=/WELLS FARGO CREDIT CARD/i.test(text)?extractWellsFargoSummary(text):/Coinbase One Card/i.test(text)?extractCoinbaseSummary(text):/Apple Card Customer|Apple Card is issued by Goldman Sachs/i.test(text)?extractAppleCardSummary(text):/Fold Bitcoin Credit Card|Payments and Credits|Stripe Issuing/i.test(text)?extractFoldSummary(text):null;if(pdfSummary){pdfSummary.cardName=pdfSummary.cardName||(/Fold Bitcoin Credit Card|Payments and Credits|Stripe Issuing/i.test(text)?'Fold':'Apple Card');const wfDates=text.match(/Statement Period\s+(\d{2}\/\d{2}\/\d{4})\s+to\s+(\d{2}\/\d{2}\/\d{4})/i);const dates=text.match(/Statement Period:\s*(\d{1,2}\/\d{1,2}\/\d{4})\s*-\s*(\d{1,2}\/\d{1,2}\/\d{4})/i);if(wfDates){pdfSummary.periodLabel=wfDates[1]+' – '+wfDates[2];pdfSummary.periodEnd=wfDates[2]}else if(dates){pdfSummary.periodLabel=dates[1]+' – '+dates[2];pdfSummary.periodEnd=dates[2]}else{const coin=text.match(/([A-Za-z]{3}\s+\d{1,2})\s*[–—-]\s*([A-Za-z]{3}\s+\d{1,2}),?\s+(\d{4})/);if(coin){pdfSummary.periodLabel=coin[1]+', '+coin[3]+' – '+coin[2]+', '+coin[3];pdfSummary.periodEnd=coin[2]+', '+coin[3]}else{const p=text.match(/Statement Period\s+([A-Za-z]+\s+\d{1,2},?\s+\d{4})/i);if(p){pdfSummary.periodLabel=p[1];pdfSummary.periodEnd=p[1]}}}const ix=cardStatements.findIndex(s=>s.cardName===pdfSummary.cardName&&s.periodEnd===pdfSummary.periodEnd);if(ix>=0)cardStatements[ix]=pdfSummary;else cardStatements.push(pdfSummary);saveCardStatements()}drawPdfPreview();draw();$('pdfStatus').textContent=pdfRows.length?'Found '+pdfRows.length+' possible transaction rows across '+doc.numPages+' page(s). Review before importing.':'No transaction rows could be identified. This may be a scanned PDF or an unsupported statement layout.'}catch(e){$('pdfStatus').textContent='Could not read this PDF: '+e.message}};
 $('importPdfRows').onclick=()=>{let added=0;for(const r of pdfRows){if(!r.date||!r.description.trim()||!Number.isFinite(Number(r.amount)))continue;const m=r.date.slice(0,7);ensure(m);months[m].push({date:r.date,description:r.description.trim(),amount:Number(r.amount),category:r.category||'Other'});added++}Object.keys(months).forEach(k=>months[k].sort((a,b)=>a.date.localeCompare(b.date)));save();pdfRows=[];drawPdfPreview();draw();$('pdfStatus').textContent='Imported '+added+' reviewed transactions. Statement balance summary retained below for reference.'};
 $('clearPdfPreview').onclick=()=>{pdfRows=[];pdfSummary=null;localStorage.removeItem('personalFinanceLastStatementSummary_v1');drawPdfPreview();draw();$('pdfStatus').textContent='Preview and statement summary cleared.'};
 $('importCsv').onclick=async()=>{const f=$('csvFile').files[0];if(!f){$('importStatus').textContent='Choose a CSV file first.';return}try{const rows=parseCSV(await f.text());if(rows.length<2)throw Error('No transaction rows found.');const headers=rows[0].map(norm);const find=names=>headers.findIndex(h=>names.some(n=>h.includes(n)));const di=find(['date','transactiondate','postdate']);const desc=find(['description','memo','merchant','payee','name']);const ai=find(['amount','transactionamount']);const debit=find(['debit']);const credit=find(['credit']);if(di<0||desc<0||(ai<0&&debit<0&&credit<0))throw Error('Could not identify date, description and amount columns.');let added=0,skipped=0;for(const r of rows.slice(1)){const dateRaw=(r[di]||'').trim(),description=(r[desc]||'').trim();if(!dateRaw||!description){skipped++;continue}let date=new Date(dateRaw);if(Number.isNaN(date.getTime())){const p=dateRaw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);if(p)date=new Date(Number(p[3].length===2?'20'+p[3]:p[3]),Number(p[1])-1,Number(p[2]))}if(Number.isNaN(date.getTime())){skipped++;continue}const iso=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');let amount=0;if(ai>=0){amount=Number(String(r[ai]||'').replace(/[$,()]/g,'').replace(/^\s*-?\s*/,m=>m.trim()) .replace(/\((.*)\)/,'-$1'))}else{const d=Number(String(r[debit]||'').replace(/[$,]/g,''))||0,c=Number(String(r[credit]||'').replace(/[$,]/g,''))||0;amount=c-d}if(!Number.isFinite(amount)){skipped++;continue}const m=iso.slice(0,7);ensure(m);months[m].push({date:iso,description,amount,category:amount>0?'Income':classify(description)});added++}Object.keys(months).forEach(k=>months[k].sort((a,b)=>a.date.localeCompare(b.date)));save();$('importStatus').textContent='Imported '+added+' transactions; skipped '+skipped+'. Review categories and transfer entries.';draw()}catch(e){$('importStatus').textContent='Import failed: '+e.message}};
