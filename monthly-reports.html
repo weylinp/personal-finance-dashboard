@@ -173,28 +173,27 @@ function extractFoldSummary(text){
 }
 function parseCoinbaseRows(text){
  const rows=[];
- const dateRe=/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),?\s+(\d{4})\b/gi;
- const dates=[...text.matchAll(dateRe)];
- for(let i=0;i<dates.length;i++){
-  const m=dates[i],start=m.index,end=i+1<dates.length?dates[i+1].index:Math.min(text.length,m.index+500);
-  const block=text.slice(start,end);const rowLine=block.split(/\\r?\\n/)[0];
-  const before=text.slice(0,start);
-  const paymentHeader=before.lastIndexOf('Payments and credits')>before.lastIndexOf('Transactions');
-  const transactionHeader=before.lastIndexOf('Transactions')>before.lastIndexOf('Payments and credits');
-  const interestHeader=before.lastIndexOf('Interest charged')>Math.max(before.lastIndexOf('Transactions'),before.lastIndexOf('Payments and credits'));
-  if(!paymentHeader&&!transactionHeader&&!interestHeader)continue;
-  const amounts=[...block.matchAll(/-?\$?\s*\(?[\d,]+\.\d{2}\)?/g)];
-  if(!amounts.length)continue;
-  const a=amounts[amounts.length-1][0];
-  const value=Math.abs(Number(a.replace(/[$,()\s-]/g,'')));
+ let section='';
+ const lines=text.split(/\r?\n/);
+ const dateRe=/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),?\s+(\d{4})\b/i;
+ const amountRe=/(-?\$?\s*\(?[\d,]+\.\d{2}\)?)(?!.*\d)/;
+ for(const raw of lines){
+  const line=raw.replace(/\s+/g,' ').trim();
+  if(/^\s*Payments and credits\s*$/i.test(line)){section='payment';continue}
+  if(/^\s*Transactions\s*$/i.test(line)){section='purchase';continue}
+  if(/^\s*Interest charged\s*$/i.test(line)){section='interest';continue}
+  if(!section)continue;
+  const dm=line.match(dateRe),am=line.match(amountRe);
+  if(!dm||!am)continue;
+  const description=line.slice(dm.index+dm[0].length,am.index).replace(/Coinbase One Card.*$/i,'').trim();
+  if(!description||/total |year-to-date|balance|payment due|available credit|credit limit/i.test(description))continue;
+  const value=Math.abs(Number(am[1].replace(/[$,()\s-]/g,'')));
   if(!Number.isFinite(value))continue;
-  const date=new Date(Number(m[3]),['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(m[1].slice(0,3).toLowerCase()),Number(m[2]));
+  const month=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(dm[1].slice(0,3).toLowerCase());
+  const date=new Date(Number(dm[3]),month,Number(dm[2]));
   const iso=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
-  let description=rowLine.slice(m[0].length,amounts[amounts.length-1].index).replace(/\s+/g,' ').trim();
-  description=description.replace(/Coinbase One Card.*$/i,'').trim();
-  if(!description)description=interestHeader?'Interest charge':paymentHeader?'Card payment':'Card purchase';
-  const amount=paymentHeader?value:-value;
-  rows.push({date:iso,description,amount,category:paymentHeader?'Transfer':interestHeader?'Debt payment':classify(description)});
+  const amount=section==='payment'?value:-value;
+  rows.push({date:iso,description,amount,category:section==='payment'?'Transfer':section==='interest'?'Debt payment':classify(description)});
  }
  return rows;
 }
