@@ -193,9 +193,12 @@ function parseWellsFargoCheckingItems(items){
   if(!Number.isFinite(amount)||amount===0)continue;
   const deposit=amountCell.x<455;
   let category='Other',signed=deposit?amount:-amount;
-  if(/payroll|salary|wages/i.test(desc))category='Income';
-  else if(/overdraft xfer|online transfer|money transfer|venmo|cash app|paypal|fold|coinbase card payment|robinhood|acorns|stash|platinum card|first neighbor/i.test(desc))category='Transfer';
-  else if(/purchase authorized|amazon|subscription|autopay|payment/i.test(desc))category='Other';
+  // Be conservative: only label clearly identified account-to-account movements as transfers.
+  // Merchant purchases, subscriptions, and ambiguous payment descriptions remain spending/Other.
+  if(/payroll|salary|wages|direct deposit/i.test(desc))category='Income';
+  else if(/overdraft\s*xfer|online\s*transfer|recurring\s*transfer|transfer\s*(to|from)|ach\s*paym|online\s*paym|payment\s*received/i.test(desc))category='Transfer';
+  else if(/\b(robinhood|acorns|stash capital|coinbase)\b/i.test(desc)&&!/purchase|merchant|card purchase/i.test(desc))category='Transfer';
+  else if(/subscription|venmo purchase|purchase authorized|amazon|merchant/i.test(desc))category='Other';
   rows.push({date:year+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'),description:desc,amount:signed,category});
  }
  return rows;
