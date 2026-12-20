@@ -173,35 +173,40 @@ function extractFoldSummary(text){
 }
 function parseWellsFargoCheckingItems(items){
  const rows=[],groups=new Map();
+ let depositX=null,withdrawalX=null;
  for(const it of items){
   if(typeof it.str!=='string'||!it.str.trim())continue;
-  const x=it.transform?.[4]??0,y=it.transform?.[5]??0,key=Math.round(y*2)/2;
+  const s=it.str.trim(),x=it.transform?.[4]??0,y=it.transform?.[5]??0;
+  if(/Deposits\/?/i.test(s))depositX=x;
+  if(/Withdrawals\/?/i.test(s))withdrawalX=x;
+  const key=Math.round(y*2)/2;
   if(!groups.has(key))groups.set(key,[]);
-  groups.get(key).push({str:it.str.trim(),x});
+  groups.get(key).push({str:s,x});
  }
+ if(depositX===null||withdrawalX===null)return [];
+ const mid=(depositX+withdrawalX)/2;
  const keys=[...groups.keys()].sort((a,b)=>b-a);
  for(const y of keys){
   const cells=groups.get(y).sort((a,b)=>a.x-b.x);
-  const dateCell=cells.find(z=>z.x<110&&/^\d{1,2}\/\d{1,2}$/.test(z.str));
+  const dateCell=cells.find(z=>z.x<130&&/^\d{1,2}\/\d{1,2}$/.test(z.str));
   if(!dateCell)continue;
-  const amountCell=cells.filter(z=>z.x>=390&&z.x<530&&/^\$?[\d,]+\.\d{2}$/.test(z.str)).sort((a,b)=>b.x-a.x)[0];
-  if(!amountCell)continue;
-  const desc=cells.filter(z=>z.x>=130&&z.x<400).map(z=>z.str).join(' ').replace(/\s+/g,' ').trim();
+  const amountCells=cells.filter(z=>z.x>mid-75&&/^\$?[\d,]+\.\d{2}$/.test(z.str));
+  if(!amountCells.length)continue;
+  const amountCell=amountCells.sort((a,b)=>b.x-a.x)[0];
+  const desc=cells.filter(z=>z.x>=130&&z.x<mid-70).map(z=>z.str).join(' ').replace(/\s+/g,' ').trim();
   if(!desc)continue;
   const [m,d]=dateCell.str.split('/').map(Number),year=2026;
   const amount=Number(amountCell.str.replace(/[$,]/g,''));
   if(!Number.isFinite(amount)||amount===0)continue;
-  const deposit=amountCell.x<455;
-  let category='Other',signed=deposit?amount:-amount;
-  // Be conservative: only label clearly identified account-to-account movements as transfers.
-  // Merchant purchases, subscriptions, and ambiguous payment descriptions remain spending/Other.
-  if(/payroll|salary|wages|direct deposit/i.test(desc))category='Income';
-  else if(/overdraft\s*xfer|online\s*transfer|recurring\s*transfer|transfer\s*(to|from)|ach\s*paym|online\s*paym|payment\s*received/i.test(desc))category='Transfer';
-  else if(/\b(robinhood|acorns|stash capital|coinbase)\b/i.test(desc)&&!/purchase|merchant|card purchase/i.test(desc))category='Transfer';
-  else if(/subscription|venmo purchase|purchase authorized|amazon|merchant/i.test(desc))category='Other';
+  const deposit=amountCell.x<mid;
+  let category='Other';
+  if(/inserso corporat payroll|payroll|salary|wages|direct deposit/i.test(desc))category='Income';
+  else if(/overdraft xfer|online transfer|recurring transfer|money transfer authorized|instant pmt from venmo|cash app|acorns invest|acorns round-ups|robinhood debits|stash (cash|capital)|coinbase card payment|fold, inc payment|paypal inst xfer|credit crd autopay|wf pl cc payment|amazon.*storecrd.*pmt/i.test(desc))category='Transfer';
+  else if(/subscription|venmo purchase|purchase authorized|amazon web service/i.test(desc))category='Other';
+  const signed=deposit?amount:-amount;
   rows.push({date:year+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'),description:desc,amount:signed,category});
  }
- return rows;
+ return rows.sort((a,b)=>a.date.localeCompare(b.date));
 }
 function parseWellsFargoRows(text){
  const rows=[];let section='';
